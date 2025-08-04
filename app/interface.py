@@ -112,13 +112,13 @@ def build_interface():
         # gr.HTML()
         gr.HTML(
             """
-<div style="overflow: visible; margin: 0; padding: 0; height:70px; width: 80%">
+<div style="overflow: visible; margin: 0; padding: 0; height:70px; width: 85%">
     <h1 style="display: flex; align-items: center; margin: 0; padding: 0;">
         <a href="https://www.scads.ai" target="_blank" style="display: flex; align-items: center; text-decoration: none; color: inherit;">
             <img src="https://scads.ai/wp-content/themes/scads2023/assets/images/logo.png" 
                  alt="Logo" style="height: 50px; margin-right: 12px;">
         </a>
-        <span style="font-size: 50px; line-height: 1; display: inline-block;">SpInServ - Speech Intelligence Service</span>
+        <span style="font-size: 50px; line-height: 1; display: inline-block;">SpInServ<span style="margin-left:1em ; font-size: 30px;">Speech Intelligence Service</span></span>
     </h1>
 </div>
 <div id="theme-toggle" style="position: absolute; top: 10px; right: 10px; z-index: 1000;">

@@ -35,10 +35,10 @@ if [[ "$1" == "--download-models" ]]; then
     python app/download_models.py
 elif [[ "$1" == "--dev" ]]; then
     echo "Running in development mode."
-    gunicorn -w 1 -k uvicorn.workers.UvicornWorker -b "${HOST_SERVER_IP}:${HOST_SERVER_PORT}" --access-logfile /dev/null app.main:app
-elif [[ "$#" == "0" ]]; then
+    gunicorn -w 1 -k uvicorn.workers.UvicornWorker --bind "$HOST_SERVER_IP:$HOST_SERVER_PORT" --reload --log-level debug app.main:app
+elif [[ "$1" == "--prod" ]]; then
     echo "Running in production mode."
-    uvicorn --host $HOST_SERVER_IP --port $HOST_SERVER_PORT --timeout 2 --graceful-timeout 2 --access-logfile /dev/null app.main:app
+    gunicorn -w 4 --timeout 60 -k uvicorn.workers.UvicornWorker --bind "$HOST_SERVER_IP:$HOST_SERVER_PORT" --log-level info app.main:app
 else
     echo "Incorrect input."
 fi
