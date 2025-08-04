@@ -1,0 +1,11 @@
+{
+    "models": [
+        {
+            "model_name": "xttsv2",
+            "model_full_name": "tts_models/multilingual/multi-dataset/xtts_v2",
+            "model_path": "app/models/xttsv2",
+            "model_path_full": "app/models/xttsv2",
+            "model_config_path_full": "app/models/xttsv2/config.json"
+        }
+    ]
+}

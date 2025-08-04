@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    image: tts
+    env_file:
+      - .env
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility=value
+    ports:
+      - "${HOST_SERVER_PORT}:${HOST_SERVER_PORT}"
+    volumes:
+      - "./.env:/app/.env"

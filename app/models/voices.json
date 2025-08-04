@@ -1,0 +1,240 @@
+[
+    {
+        "gender": "female",
+        "language": "en",
+        "speaker": "Vjollca Johnnie",
+        "model_name": "xttsv2",
+        "model_parameters": {
+            "gpt_cond_latent": 1,
+            "temperature": 0.9,
+            "repetition_penalty": 5,
+            "split_sentences": true,
+            "speed": 1.0,
+            "audio": {
+                "sample_rate": 22050,
+                "output_sample_rate": 24000
+            }
+        }
+    },
+    {
+        "gender": "female",
+        "language": "de",
+        "speaker": "Vjollca Johnnie",
+        "model_name": "xttsv2",
+        "model_parameters": {
+            "gpt_cond_latent": 1,
+            "temperature": 0.9,
+            "repetition_penalty": 5,
+            "split_sentences": true,
+            "speed": 1.0,
+            "audio": {
+                "sample_rate": 22050,
+                "output_sample_rate": 24000
+            }
+
+        }
+    },
+    {
+        "gender": "male",
+        "language": "de",
+        "speaker": "Wulf Carlevaro",
+        "model_name": "xttsv2",
+        "model_parameters": {
+            "gpt_cond_latent": 1,
+            "temperature": 0.9,
+            "repetition_penalty": 5,
+            "split_sentences": true,
+            "speed": 1.0,
+            "audio": {
+                "sample_rate": 22050,
+                "output_sample_rate": 24000
+            }
+        }
+    },
+    {
+        "gender": "male",
+        "language": "en",
+        "speaker": "Wulf Carlevaro",
+        "model_name": "xttsv2",
+        "model_parameters": {
+            "gpt_cond_latent": 1,
+            "temperature": 0.9,
+            "repetition_penalty": 5,
+            "split_sentences": true,
+            "speed": 1.0,
+            "audio": {
+                "sample_rate": 22050,
+                "output_sample_rate": 24000
+            }
+        }
+    },
+
+    {
+        "gender": "female",
+        "language": "english_american",
+        "speaker": "alloy",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_american",
+        "speaker": "aoede",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_american",
+        "speaker": "bella",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_american",
+        "speaker": "heart",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_american",
+        "speaker": "jessica",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_american",
+        "speaker": "kore",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_american",
+        "speaker": "nicole",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_american",
+        "speaker": "nova",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_american",
+        "speaker": "river",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_american",
+        "speaker": "sarah",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_american",
+        "speaker": "sky",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_american",
+        "speaker": "adam",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_american",
+        "speaker": "echo",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_american",
+        "speaker": "eric",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_american",
+        "speaker": "fenrir",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_american",
+        "speaker": "liam",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_american",
+        "speaker": "michael",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_american",
+        "speaker": "onyx",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_american",
+        "speaker": "puck",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_american",
+        "speaker": "santa",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_british",
+        "speaker": "alice",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_british",
+        "speaker": "emma",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_british",
+        "speaker": "isabella",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "female",
+        "language": "english_british",
+        "speaker": "lily",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_british",
+        "speaker": "daniel",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_british",
+        "speaker": "fable",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_british",
+        "speaker": "george",
+        "model_name": "kokoro"
+    },
+    {
+        "gender": "male",
+        "language": "english_british",
+        "speaker": "lewis",
+        "model_name": "kokoro"
+    }
+]

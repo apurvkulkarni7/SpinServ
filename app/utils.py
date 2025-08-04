@@ -1,0 +1,221 @@
+import gradio as gr
+import json
+import torch
+from pprint import pprint
+import sys
+import pandas as pd
+import re
+import os
+from dotenv import load_dotenv
+from openai import OpenAI
+
+load_dotenv()
+
+VOICE_JSON_PATH = "app/models/voices.json"
+
+
+def get_device():
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def load_dictionary(file="app/models/dictionary.json", type="dataframe"):
+    # JSON -> Dict -> Dataframe
+    with open(file, "r") as f:
+        dictionary = json.load(f)
+    if type == "dataframe":
+        if dictionary is None:
+            df = pd
+        else:
+            df = pd.DataFrame(
+                list(dictionary.items()), columns=["Word", "Pronunciation"]
+            )
+        return df
+    return dictionary
+
+
+def dataframe_to_dict(df: pd.DataFrame):
+    # Drop any rows where Key is NaN
+    df = df.dropna(subset=["Word"])
+    return dict(zip(df["Word"], df["Pronunciation"]))
+
+
+def load_voices():
+    with open(os.path.abspath("app/models/voices.json"), "r") as f:
+        voices = json.load(f)
+    # Map speakers -> voice settings
+    speaker_map = {v["speaker"]: v for v in voices}
+    return voices, speaker_map
+
+
+def load_text(file):
+    if file is None:
+        return ""
+    with open(file, "r") as f:
+        file_content = f.read()
+    return file_content
+
+
+def dier(msg):
+    pprint(msg)
+    sys.exit(10)
+
+
+def calculate_speaker_choices(lang_text, gender_text):
+    # Calculates speaker dropdown list based on provided language and gender
+    return [
+        voice["speaker"]
+        for voice in load_voices()[0]
+        if voice["language"] == lang_text and voice["gender"] == gender_text
+    ]
+
+
+def update_speakers(lang, gender):
+    choices = calculate_speaker_choices(lang, gender)
+    return gr.Dropdown(choices=choices, value=choices[0] if choices else None)
+
+
+# def update_dropdown(model_name, lang, gender=None):
+#     if gender == None:
+#         genders = get_gender(model_name=model_name, language=lang)
+#         speakers = ["Select language and gender"]
+#         return (
+#             gr.Dropdown(choices=genders, value=genders[0] if genders else None),
+#             gr.Dropdown(choices=speakers, value=speakers[0])
+#             )
+#     else:
+#         speakers = get_speaker(model_name=model_name, language=lang, gender=gender)
+#         return gr.Dropdown(
+#             choices=speakers, value=speakers[0] if speakers else None
+#         )
+
+def update_dropdown(model_name, lang, gender=None):
+    if gender is None or gender == "" or gender == "Select language":
+        genders = get_gender(model_name=model_name, language=lang)
+        speakers = ["Select language and gender"]
+        return (
+            gr.update(choices=genders, value=genders[0] if genders else None),
+            gr.update(choices=speakers, value=speakers[0])
+        )
+    else:
+        speakers = get_speaker(model_name=model_name, language=lang, gender=gender)
+        return (
+            gr.update(),  # No update to gender dropdown
+            gr.update(choices=speakers, value=speakers[0] if speakers else None)
+        )
+
+
+def update_parameters(speaker_name):
+    """When speaker changes, update parameter knobs in UI"""
+    if speaker_name in load_voices()[1].keys():
+        voice = load_voices()[1][speaker_name]
+        params = voice.get("model_parameters", {})
+        return (
+            params.get("temperature", 0.9),
+            params.get("repetition_penalty", 5),
+            params.get("split_sentences", True),
+            params.get("speed", 1.0),
+            params.get("audio", {}).get("output_sample_rate", 24000),
+        )
+    else:
+        return (
+            0.9,
+            5,
+            True,
+            1.0,
+            24000,
+        )
+
+
+def check_device(device):
+    if device == "cuda":
+        if not torch.cuda.is_available():
+            device = "cpu"
+            raise ValueError("NVIDIA GPU is not available. Switching to CPU.")
+    return device
+
+
+def load_voice_data():
+    json_file_path = VOICE_JSON_PATH
+    try:
+        with open(json_file_path, "r") as file:
+            data = json.load(file)
+    except FileNotFoundError:
+        print(f"File {json_file_path} not found.")
+        return {}
+    except json.JSONDecodeError:
+        print(f"Failed to parse JSON in file {json_file_path}.")
+        return {}
+
+    return pd.DataFrame(data)
+
+
+def prepare_header():
+    with open("app/static/js/script.js", "r") as f_js:
+        js_content = f_js.read()
+
+    with open("app/static/head.html.orig", "r") as f_html:
+        html_template = f_html.read()
+
+    # Replace the first <script>...</script> block
+    updated_html = re.sub(
+        r"<script[^>]*>.*?</script>",
+        f"<script>\n{js_content}\n</script>",
+        html_template,
+        flags=re.DOTALL,
+    )
+
+    with open("app/static/head.html", "w+") as f_out:
+        f_out.write(updated_html)
+
+    with open("app/static/head.html", "r") as f_head:
+        final_header_content = f_head.read()
+
+    return final_header_content
+
+
+VOICE_DATA = load_voice_data()
+
+
+def get_lang(model_name):
+    return sorted(
+        VOICE_DATA[VOICE_DATA["model_name"] == model_name]["language"].unique()
+    )
+
+
+def get_gender(model_name, language):
+    model_name = model_name.value
+    return sorted(
+        VOICE_DATA[
+            (VOICE_DATA["model_name"] == model_name)
+            & (VOICE_DATA["language"] == language)
+        ]["gender"].unique()
+    )
+
+
+def get_speaker(model_name, language, gender):
+    model_name = model_name.value
+    return sorted(
+        VOICE_DATA[
+            (VOICE_DATA["model_name"] == model_name)
+            & (VOICE_DATA["language"] == language)
+            & (VOICE_DATA["gender"] == gender)
+        ]["speaker"].unique()
+    )
+
+def get_transcription(audio):
+    """audio: path to audio file in wav format"""
+    
+    audio_file= open(audio, "rb")
+
+    client = OpenAI(
+                base_url="https://llm.scads.ai/v1",
+                api_key=os.environ['OPENAI_API_KEY']
+                )
+
+    transcription = client.audio.transcriptions.create(
+        model="openai/whisper-large-v3", 
+        file=audio_file,
+        response_format="json"
+    )
+    print("[STT-OpenAIWishper]: Successfully transcribed.")
+    return transcription.text

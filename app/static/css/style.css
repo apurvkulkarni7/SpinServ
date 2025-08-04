@@ -1,0 +1,22 @@
+body, html {
+height: 100vh;
+width: 100vw;
+}
+
+#serviceType-button, #kokoroTab-button, #xttsv2Tab-button {
+    font-size: 20px;
+}
+
+#theme-toggle{
+    background: var(--button-secondary-background-fill);
+    color: var(--button-secondary-text-color);
+    border-radius: 10px;
+}
+#theme-toggle:hover{
+  border-color: var(--button-secondary-border-color-hover);
+  box-shadow: var(--button-secondary-shadow-hover);
+}
+
+#theme-toggle:active{
+    transform: scale(0.9);
+}

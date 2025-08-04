@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+source .env
+
+if ! command -v python3 2>/dev/null >/dev/null; then
+    echo "Cannot find python3. Cannot continue"
+    exit 1
+fi
+
+if !python3 -c "import venv" 2>/dev/null >/dev/null; then
+    echo "Cannot find python3 venv. Cannot continue"
+    exit 2
+fi
+
+VENV_NAME="venv"
+VENV_PATH=$(realpath "./$VENV_NAME")
+
+# Create virtual environment if it doesn't exist
+if [ ! -f "$VENV_PATH/bin/activate" ]; then
+    echo "Creating virtual environment $VENV_NAME..."
+    python -m venv "$VENV_PATH"
+fi
+
+source "${VENV_PATH}/bin/activate"
+
+if [ -f "requirements.txt" ]; then
+    echo "Installing packages from requirements.txt..."
+    pip install -r requirements.txt > /dev/null
+else
+    echo "No requirements.txt found. Skipping package installation."
+fi
+
+if [[ "$1" == "--download-models" ]]; then
+    python app/download_models.py
+elif [[ "$1" == "--dev" ]]; then
+    echo "Running in development mode."
+    gunicorn -w 1 -k uvicorn.workers.UvicornWorker -b "${HOST_SERVER_IP}:${HOST_SERVER_PORT}" --access-logfile /dev/null app.main:app
+elif [[ "$#" == "0" ]]; then
+    echo "Running in production mode."
+    uvicorn --host $HOST_SERVER_IP --port $HOST_SERVER_PORT --timeout 2 --graceful-timeout 2 --access-logfile /dev/null app.main:app
+else
+    echo "Incorrect input."
+fi
