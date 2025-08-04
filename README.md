@@ -21,11 +21,11 @@ A simple text-to-speech application utilizing the XTTSV2 model, with future supp
 
 1. Build the Docker image using the provided Dockerfile.
     ```bash
-    docker build -t tts .
+    docker build -t spinserv .
     ```
 2. Use the Docker Compose file to start the service.
     ```bash
-    docker compose up tts
+    docker compose up spinserv
     ```
 
 ## Usage

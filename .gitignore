@@ -1,0 +1,7 @@
+output/
+head.html
+output/
+venv/
+__pycache__/
+app/models/xttsv2/
+.env
