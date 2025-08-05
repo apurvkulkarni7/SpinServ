@@ -201,21 +201,3 @@ def get_speaker(model_name, language, gender):
             & (VOICE_DATA["gender"] == gender)
         ]["speaker"].unique()
     )
-
-def get_transcription(audio):
-    """audio: path to audio file in wav format"""
-    
-    audio_file= open(audio, "rb")
-
-    client = OpenAI(
-                base_url="https://llm.scads.ai/v1",
-                api_key=os.environ['OPENAI_API_KEY']
-                )
-
-    transcription = client.audio.transcriptions.create(
-        model="openai/whisper-large-v3", 
-        file=audio_file,
-        response_format="json"
-    )
-    print("[STT-OpenAIWishper]: Successfully transcribed.")
-    return transcription.text

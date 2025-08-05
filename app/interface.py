@@ -13,17 +13,18 @@ from app.utils import (
     prepare_header,
     get_lang,
     update_dropdown,
-    get_transcription,
 )
 from app.tts_engine import get_tts_model
 from app.tts_engine.base import BaseTTSModel
 from multiprocessing import Process, Manager
+from app.stt_engine.whisper import whisper_transcription, languages
 import time
 import uuid
 
 processes = {}
 manager = Manager()
 tts_output = manager.dict()
+
 
 def update_tts_model(model_name, device):
     device = check_device(device=device)
@@ -38,24 +39,27 @@ def xttsv2_tab_selected():
 def kokoro_tab_selected():
     return gr.State("kokoro")
 
+
 def tts_task(session_id, args):
     print(f"[{session_id}] TTS synthesis started...")
 
-    tts_output[session_id] = args['tts_model'].synthesize(
-        text=args['text'],
-        dictionary_df=args['dictionary_df'],
-        speaker_name=args['speaker'],
-        language=args['language'],
-        gender=args['gender'],
-        temperature=args['temp'],
-        repetition_penalty=args['penalty'],
-        split_sentences=args['split'],
-        speed=args['speed'],
-        output_sample_rate=args['sample_rate'],
-    )    
+    tts_output[session_id] = args["tts_model"].synthesize(
+        text=args["text"],
+        dictionary_df=args["dictionary_df"],
+        speaker_name=args["speaker"],
+        language=args["language"],
+        gender=args["gender"],
+        temperature=args["temp"],
+        repetition_penalty=args["penalty"],
+        split_sentences=args["split"],
+        speed=args["speed"],
+        output_sample_rate=args["sample_rate"],
+    )
     print(f"[{session_id}] TTS synthesis completed.")
 
-def start_tts(session_id,
+
+def start_tts(
+    session_id,
     tts_model,
     text,
     dictionary_df,
@@ -66,27 +70,28 @@ def start_tts(session_id,
     penalty,
     split,
     speed,
-    sample_rate):
-   
+    sample_rate,
+):
+
     if session_id in processes and processes[session_id].is_alive():
         processes[session_id].terminate()
         processes[session_id].join()
 
     args = {
-        'tts_model': tts_model,
-        'text': text,
-        'dictionary_df': dictionary_df,
-        'speaker': speaker,
-        'language': language,
-        'gender': gender,
-        'temp': temp,
-        'penalty': penalty,
-        'split': split,
-        'speed': speed,
-        'sample_rate': sample_rate,
+        "tts_model": tts_model,
+        "text": text,
+        "dictionary_df": dictionary_df,
+        "speaker": speaker,
+        "language": language,
+        "gender": gender,
+        "temp": temp,
+        "penalty": penalty,
+        "split": split,
+        "speed": speed,
+        "sample_rate": sample_rate,
     }
 
-    p = Process(target=tts_task, args=(session_id,args))
+    p = Process(target=tts_task, args=(session_id, args))
     processes[session_id] = p
     p.start()
 
@@ -94,12 +99,14 @@ def start_tts(session_id,
         time.sleep(0.5)
     yield tts_output.get(session_id, None)
 
+
 def cancel_tts(session_id):
     p = processes.get(session_id)
     if p and p.is_alive():
         print(f"[{session_id}] Terminating process {p}")
         p.kill()
     yield None
+
 
 def build_interface():
     # Load voices JSON
@@ -135,13 +142,11 @@ def build_interface():
                         placeholder="Enter text to convert to speech",
                         lines=10,
                         max_lines=10,
-                        show_copy_button=True
+                        show_copy_button=True,
                     )
                 with gr.Column(scale=1):
                     file_upload = gr.File(
-                        label="Upload Text File",
-                        type="filepath",
-                        file_types=[".txt"]
+                        label="Upload Text File", type="filepath", file_types=[".txt"]
                     )
 
             # When a file is uploaded, populate the text box
@@ -167,9 +172,9 @@ def build_interface():
                         label="Upload lexicon dictionary in JSON format",
                         file_types=[".json"],
                         type="filepath",
-                        scale=9
+                        scale=9,
                     )
-                    process_button = gr.Button("Process JSON",scale=1)
+                    process_button = gr.Button("Process JSON", scale=1)
             process_button.click(
                 fn=load_dictionary, inputs=dictionary_upload, outputs=dictionary_table
             )
@@ -284,11 +289,11 @@ def build_interface():
                 with gr.Row():
                     synth_button = gr.Button("🎤 Generate Speech")
                     cancel_button = gr.Button("❌ Cancel Generation")
-                
+
                 audio_output = gr.Audio(
                     label="Generated Speech", type="filepath", show_download_button=True
                 )
-    
+
                 synth_button.click(
                     fn=start_tts,
                     inputs=[
@@ -307,11 +312,15 @@ def build_interface():
                     ],
                     outputs=audio_output,
                 )
-                
-                cancel_button.click(fn=cancel_tts, inputs=[session_id], outputs=audio_output)
+
+                cancel_button.click(
+                    fn=cancel_tts, inputs=[session_id], outputs=audio_output
+                )
 
             with gr.Tab("Kokoro", elem_id="kokoroTab") as kokoro_tab:
-                gr.Markdown("This service is provided through the [ScaDS.AI LLM Service](https://llm.scads.ai/). By using it, you agree to adhere to the additional policies and guidelines established by ScaDS.AI.")
+                gr.Markdown(
+                    "This service is provided through the [ScaDS.AI LLM Service](https://llm.scads.ai/). By using it, you agree to adhere to the additional policies and guidelines established by ScaDS.AI."
+                )
                 tts_model_name = gr.State("kokoro")
                 gr.Markdown("## 🎛️ Basic Setup")
                 with gr.Row():
@@ -377,24 +386,125 @@ def build_interface():
                     ],
                     outputs=audio_output,
                 )
-                cancel_button.click(fn=cancel_tts, inputs=[session_id], outputs=audio_output)
-            
+                cancel_button.click(
+                    fn=cancel_tts, inputs=[session_id], outputs=audio_output
+                )
+
             xttsv2_tab.select(fn=kokoro_tab_selected, outputs=tts_model_name)
             kokoro_tab.select(fn=kokoro_tab_selected, outputs=tts_model_name)
 
         with gr.Tab("Speech to Text", elem_id="serviceType") as tts_tab:
-            gr.Markdown("This service is provided through the [ScaDS.AI LLM Service](https://llm.scads.ai/). By using it, you agree to adhere to the additional policies and guidelines established by ScaDS.AI.")
-            audio_source = gr.Audio(
-                label="Upload Audio File",
-                type="filepath",
-                interactive=True,
-                format="wav",
-            )
-            process_audio_button = gr.Button("Process audio")
+            with gr.Row(equal_height=True):
+                with gr.Column():
+                    gr.Markdown("## Select Source")
+                    with gr.Tab("Audio File"):
+                        audio_source = gr.Audio(
+                            label="Upload Audio File", type="filepath", interactive=True
+                        )
 
-            transcription = gr.Textbox(label="Transcription", show_copy_button=True)
+                    gr.Markdown("## Model")
+                    with gr.Tab(
+                        "Whisper Large v3", elem_id="whisperTab"
+                    ) as whisper_tab:
+                        gr.Markdown(
+                            "This service is provided through the [ScaDS.AI LLM Service](https://llm.scads.ai/). By using it, you agree to adhere to the additional policies and guidelines established by ScaDS.AI."
+                        )
+
+                        language_dropdown = gr.Dropdown(
+                            label="Select Audio Language",
+                            info="If set, the transcription will be faster",
+                            choices=languages,
+                            value="auto-detect",
+                        )
+                    tr_languages = [
+                        "English",
+                        "German",
+                        "French",
+                        "Spanish",
+                        "Chinese",
+                        "Japanese",
+                    ]
+                    with gr.Row(equal_height=True):
+                        translate_checkbox = gr.Checkbox(
+                            label="Translate", value=False, scale=1
+                        )
+                        tr_lang = gr.Dropdown(
+                            choices=[],
+                            interactive=False,
+                            label="",
+                            visible=False,
+                            scale=2,
+                        )
+
+                    def render_translation_dropdown(translate):
+                        if translate:
+                            return gr.Dropdown(
+                                tr_languages,
+                                label="Select a language",
+                                interactive=True,
+                                visible=True,
+                                multiselect=True,
+                            )
+                        else:
+                            return gr.Dropdown(
+                                choices=[],
+                                label="",
+                                interactive=False,
+                                visible=False,
+                                multiselect=True,
+                            )
+
+                    translate_checkbox.change(
+                        fn=render_translation_dropdown,
+                        inputs=[translate_checkbox],
+                        outputs=[tr_lang],
+                    )
+                    process_audio_button = gr.Button("Transcribe")
+
+                with gr.Column():
+                    transcription_textbox = gr.Textbox(
+                        label="Transcription",
+                        show_copy_button=True,
+                        interactive=True,
+                        lines=15,
+                        max_lines=15,
+                    )
+                    translation_textbox = gr.Textbox(
+                        label="Translation",
+                        show_copy_button=True,
+                        visible=False,
+                        interactive=True,
+                        lines=15,
+                        max_lines=15,
+                    )
+
+            def get_transcription(audio, input_lang, translate, tr_lang):
+                transcription, translation = whisper_transcription(
+                    audio, input_lang, translate, tr_lang
+                )
+                visible = translation is not None
+                return (
+                    gr.Textbox(
+                        label="Transcription",
+                        value=transcription,
+                        interactive=True,
+                        lines=15,
+                        max_lines=15,
+                    ),
+                    gr.Textbox(
+                        label="Translation",
+                        value=translation,
+                        visible=visible,
+                        interactive=True,
+                        lines=15,
+                        max_lines=15,
+                    ),
+                )
 
             process_audio_button.click(
-                fn=get_transcription, inputs=audio_source, outputs=transcription
+                fn=get_transcription,
+                inputs=[audio_source, language_dropdown, translate_checkbox, tr_lang],
+                outputs=[transcription_textbox, translation_textbox],
             )
+
     return demo
