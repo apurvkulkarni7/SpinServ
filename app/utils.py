@@ -8,11 +8,12 @@ import re
 import os
 from dotenv import load_dotenv
 from openai import OpenAI
+import json
+
 
 load_dotenv()
 
 VOICE_JSON_PATH = "app/models/voices.json"
-
 
 def get_device():
     return "cuda" if torch.cuda.is_available() else "cpu"
@@ -201,3 +202,23 @@ def get_speaker(model_name, language, gender):
             & (VOICE_DATA["gender"] == gender)
         ]["speaker"].unique()
     )
+
+
+def chatbot(system_prompt, user_prompt):
+    client = OpenAI(
+        base_url="https://llm.scads.ai/v1", api_key=os.environ["OPENAI_API_KEY"]
+    )
+    chat_params = {
+        "model": os.environ.get("TRANSLATION_MODEL"),
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    }
+    chat_completion = client.chat.completions.create(**chat_params)
+    return chat_completion.choices[0].message.content
+
+def write_to_file(contents, file_path, write_type='w'):
+    with open(file=file_path, mode=write_type, encoding="utf-8") as f:
+        f.write(contents)
+    return file_path
