@@ -70,7 +70,6 @@ class KokoroTTSModel(BaseTTSModel):
                 voice=voice,
                 input=processed_text,
                 response_format="wav",
-                instructions="Make it happy and jolly"
             )
             response.write_to_file(self.output_path)
 
