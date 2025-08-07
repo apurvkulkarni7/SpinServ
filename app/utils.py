@@ -7,9 +7,8 @@ import pandas as pd
 import re
 import os
 from dotenv import load_dotenv
-from openai import OpenAI
+from openai import OpenAI, InternalServerError
 import json
-
 
 load_dotenv()
 
@@ -206,17 +205,30 @@ def get_speaker(model_name, language, gender):
 
 def chatbot(system_prompt, user_prompt):
     client = OpenAI(
-        base_url="https://llm.scads.ai/v1", api_key=os.environ["OPENAI_API_KEY"]
+        base_url="https://llm.scads.ai/v1", api_key=os.environ["OPENAI_API_KEY"],
+        timeout=60
     )
-    chat_params = {
-        "model": os.environ.get("TRANSLATION_MODEL"),
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-    }
-    chat_completion = client.chat.completions.create(**chat_params)
-    return chat_completion.choices[0].message.content
+    model_list = [i.strip() for i in os.environ["TRANSLATION_MODEL"].split(",")]
+    for model in model_list:
+        try:
+            chat_params = {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+            }
+            chat_completion = client.chat.completions.create(**chat_params)
+            return chat_completion.choices[0].message.content
+        except InternalServerError as e:
+            print(f"Internal server error occurred for model {model}: {str(e)}")
+            print("Switching to next model...")
+            continue
+        except Exception as e:
+            print(f"Error occurred in {model}: {str(e)}")
+            print("Switching to next model...")
+            continue
+    return None 
 
 def write_to_file(contents, file_path, write_type='w'):
     with open(file=file_path, mode=write_type, encoding="utf-8") as f:

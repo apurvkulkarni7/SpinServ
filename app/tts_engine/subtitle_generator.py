@@ -3,6 +3,11 @@ from pydub import AudioSegment
 from datetime import timedelta
 import tempfile
 from app.utils import chatbot, write_to_file
+import json
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+import os
+
 
 class WhisperSubtitleGenerator:
     def __init__(self, model_size="tiny"):
@@ -49,17 +54,58 @@ class WhisperSubtitleGenerator:
         print(f"[Subtitle Generator] Subtitle file saved to: {subtitle_file_path}")
 
         if translation and translation_languages!=[]:
+            
             subtitle_tr_file = tempfile.NamedTemporaryFile(suffix=".json", delete=False)
             subtitle_tr_file_path = subtitle_tr_file.name
             with open(subtitle_file_path, "r") as f:
                 subtitle_content = f.read()
-                # system_prompt = "You are a professional translator. Translate the text to formal and polite language. Do not ask any further questions show me only output with languages labeled clearly"
-                # Tring to get structured output
-                system_prompt = "You are a professional translator. Translate the text to formal and polite language. Preserve the original timestamp. Show mw the contents of JSON only. Do not add sentences in the beginning like, \"Here is the translation in JSON format:\". Do not ask any further questions show me output wihtout code block only in the JSON format { \"language_1\": {\"timestap_start --> timestamp_end\":\"text\"},\"language_2\": {\"timestap_start --> timestamp_end\":\"text\"} }"
-                # user_prompt = f"Translate the following subtitle text into {", ".join(translation_languages)}:\n\n'{subtitle_content}'\n\nRespond with each translation separated and labeled clearly. Preserve the original timestamp."
+                system_prompt = """
+You are a professional translator.Translate all provided text into a formal and polite style. Retain all original timestamps exactly as given. Output only the translated content in pure JSON format - no code blocks, no additional commentary, no labels, and no subtitles for the source language. Do not include any introductory or explanatory text. The output must strictly follow this structure:
+
+{
+  "language_1": {
+    "timestamp_start --> timestamp_end": "translated_text"
+  },
+  "language_2": {
+    "timestamp_start --> timestamp_end": "translated_text"
+  }
+}
+
+Display only the JSON content in plain text — not inside a code block.
+                """
                 user_prompt = f"Translate the following subtitle text into {", ".join(translation_languages)}:\n\n'{subtitle_content}'."
                 subtitle_tr_contents = chatbot(system_prompt=system_prompt, user_prompt=user_prompt)
-
             write_to_file(subtitle_tr_contents, subtitle_tr_file_path)
+            subtitle_tr_contents_json = json.loads(subtitle_tr_contents)
+            if len(translation_languages) == 1:
+                for j, lang in enumerate(subtitle_tr_contents_json.keys()):
+                    timestamps = subtitle_tr_contents_json[lang]
+                    subtitle = ""
+                    for i,time_i in enumerate(timestamps):
+                        subtitle += f"{i+1}\n{time_i}\n{timestamps[time_i]}\n\n"
+                    sub_file = os.path.join(tempdir_path,lang.lower() + ".srt")
+                    with open(sub_file,'w+') as f:
+                        f.write(subtitle)
+                subtitle_tr_file_path = sub_file
+            elif len(translation_languages) > 1:
+                tempdir = TemporaryDirectory(delete=False)
+                tempdir_path = tempdir.name
+                zipfile_path = os.path.join(tempdir_path,'subtitles.zip')
+                for j, lang in enumerate(subtitle_tr_contents_json.keys()):
+                    timestamps = subtitle_tr_contents_json[lang]
+                    subtitle = ""
+                    for i,time_i in enumerate(timestamps):
+                        subtitle += f"{i+1}\n{time_i}\n{timestamps[time_i]}\n\n"
+                    sub_file = os.path.join(tempdir_path,lang.lower() + ".srt")
+                    with open(sub_file,'w+') as f:
+                        f.write(subtitle)
+                    if j == 0:
+                        mode = "w"
+                    else:
+                        mode = "a"
+                    with ZipFile(zipfile_path, mode) as myzip:
+                            myzip.write(sub_file,arcname=os.path.basename(sub_file))
+                subtitle_tr_file_path = zipfile_path 
+            print("Saved translated subtitles successfully")  
             return subtitle_file_path, subtitle_tr_file_path
         return subtitle_file_path, None

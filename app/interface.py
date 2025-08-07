@@ -18,7 +18,7 @@ from app.utils import (
 from app.tts_engine import get_tts_model
 from app.tts_engine.base import BaseTTSModel
 from multiprocessing import Process, Manager
-from app.stt_engine.whisper import whisper_transcription, languages
+from app.stt_engine.whisper_large import whisper_transcription, languages
 import time
 import uuid
 from app.tts_engine.subtitle_generator import WhisperSubtitleGenerator
@@ -32,9 +32,7 @@ translation_language_list_total = [
     "English",
     "German",
     "French",
-    "Spanish",
-    "Chinese",
-    "Japanese",
+    "Spanish"
 ]
 
 def update_tts_model(model_name, device):
@@ -135,7 +133,6 @@ def start_tts(
         visible_sub = sub_path is not None
         visible_sub_tr = sub_tr_path is not None
         yield (
-            # gr.Audio(label="Generated Audio", type="filepath", show_download_button=True, value=audio_path),
             audio_path,
             gr.DownloadButton("Download generated audio",value=audio_path, interactive=True, visible=True),
             gr.DownloadButton("Download subtitle", value=sub_path, interactive=visible_sub, visible=visible_sub),
@@ -621,19 +618,10 @@ def build_interface():
                         download_translation_btn = gr.DownloadButton("Download translation", interactive=False, visible=False)
                         download_subtitle_tr_btn = gr.DownloadButton("Download translated subtitle", interactive=False, visible=False)
 
-            tr_languages = [
-                "English",
-                "German",
-                "French",
-                "Spanish",
-                "Chinese",
-                "Japanese",
-            ]
-
             def render_translation_dropdown(translate):
                 if translate:
                     return gr.Dropdown(
-                        tr_languages,
+                        translation_language_list_total,
                         label="Select a language",
                         interactive=True,
                         visible=True,
