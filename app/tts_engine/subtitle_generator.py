@@ -37,8 +37,10 @@ class WhisperSubtitleGenerator:
 
     def segments_to_srt(self, segments, audio_file_path: str, translation: bool = False,translation_languages: list=[]) -> str:
         """Convert Whisper segments to an SRT file."""
-        subtitle_file = tempfile.NamedTemporaryFile(suffix=".srt", delete=False)
-        subtitle_file_path = subtitle_file.name
+        tempdir_obj = TemporaryDirectory(delete=False)
+        tempdir_path = tempdir_obj.name
+
+        subtitle_file_path = os.path.join(tempdir_path,"subtitle.srt")
         with open(subtitle_file_path, "w", encoding="utf-8") as f:
             for i in range(len(segments)):
                 for seg in segments:
@@ -53,10 +55,8 @@ class WhisperSubtitleGenerator:
                         f.write(f"{i+1}\n{start} --> {end}\n{text}\n\n")
         print(f"[Subtitle Generator] Subtitle file saved to: {subtitle_file_path}")
 
-        if translation and translation_languages!=[]:
-            
-            subtitle_tr_file = tempfile.NamedTemporaryFile(suffix=".json", delete=False)
-            subtitle_tr_file_path = subtitle_tr_file.name
+        if translation and translation_languages!=[]:            
+            subtitle_tr_file_path = os.path.join(tempdir_path,"subtitles.json")
             with open(subtitle_file_path, "r") as f:
                 subtitle_content = f.read()
                 system_prompt = """
@@ -77,6 +77,7 @@ Display only the JSON content in plain text — not inside a code block.
                 subtitle_tr_contents = chatbot(system_prompt=system_prompt, user_prompt=user_prompt)
             write_to_file(subtitle_tr_contents, subtitle_tr_file_path)
             subtitle_tr_contents_json = json.loads(subtitle_tr_contents)
+            
             if len(translation_languages) == 1:
                 for j, lang in enumerate(subtitle_tr_contents_json.keys()):
                     timestamps = subtitle_tr_contents_json[lang]
@@ -88,8 +89,6 @@ Display only the JSON content in plain text — not inside a code block.
                         f.write(subtitle)
                 subtitle_tr_file_path = sub_file
             elif len(translation_languages) > 1:
-                tempdir = TemporaryDirectory(delete=False)
-                tempdir_path = tempdir.name
                 zipfile_path = os.path.join(tempdir_path,'subtitles.zip')
                 for j, lang in enumerate(subtitle_tr_contents_json.keys()):
                     timestamps = subtitle_tr_contents_json[lang]

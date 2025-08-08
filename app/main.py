@@ -7,4 +7,4 @@ app = FastAPI()
 app = gr.mount_gradio_app(app, demo, path="")
 
 if __name__ == "__main__":
-    demo.queue().launch(server_name="0.0.0.0", server_port=7860, share=False, allowed_paths=["."])
+    demo.queue().launch(server_name="0.0.0.0", server_port=7860, allowed_paths=["."])

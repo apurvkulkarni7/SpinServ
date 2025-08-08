@@ -1,6 +1,5 @@
 import gradio as gr
 import json
-import torch
 from pprint import pprint
 import sys
 import pandas as pd
@@ -13,10 +12,6 @@ import json
 load_dotenv()
 
 VOICE_JSON_PATH = "app/models/voices.json"
-
-def get_device():
-    return "cuda" if torch.cuda.is_available() else "cpu"
-
 
 def load_dictionary(file="app/models/dictionary.json", type="dataframe"):
     # JSON -> Dict -> Dataframe
@@ -126,12 +121,12 @@ def update_parameters(speaker_name):
         )
 
 
-def check_device(device):
-    if device == "cuda":
-        if not torch.cuda.is_available():
-            device = "cpu"
-            raise ValueError("NVIDIA GPU is not available. Switching to CPU.")
-    return device
+# def check_device(device):
+#     if device == "cuda":
+#         if not torch.cuda.is_available():
+#             device = "cpu"
+#             raise ValueError("NVIDIA GPU is not available. Switching to CPU.")
+#     return device
 
 
 def load_voice_data():
@@ -181,9 +176,8 @@ def get_lang(model_name):
         VOICE_DATA[VOICE_DATA["model_name"] == model_name]["language"].unique()
     )
 
-
 def get_gender(model_name, language):
-    model_name = model_name.value
+    model_name = model_name
     return sorted(
         VOICE_DATA[
             (VOICE_DATA["model_name"] == model_name)
@@ -193,7 +187,7 @@ def get_gender(model_name, language):
 
 
 def get_speaker(model_name, language, gender):
-    model_name = model_name.value
+    model_name = model_name
     return sorted(
         VOICE_DATA[
             (VOICE_DATA["model_name"] == model_name)

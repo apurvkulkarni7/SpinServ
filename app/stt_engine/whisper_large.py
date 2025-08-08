@@ -173,7 +173,7 @@ def whisper_transcription(
     """audio: path to audio file in wav format"""
 
     audio_file = open(audio, "rb")
-
+    
     client = OpenAI(
         base_url="https://llm.scads.ai/v1", api_key=os.environ["OPENAI_API_KEY"]
     )
@@ -186,7 +186,7 @@ def whisper_transcription(
 
     if input_language != "auto-detect":
         model_params["language"] = input_language
-
+    # Only possible if the audio file size is below 25MB
     transcription = client.audio.transcriptions.create(**model_params)
     if transcription:
         translated_text = None

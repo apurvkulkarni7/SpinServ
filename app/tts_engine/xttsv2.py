@@ -1,6 +1,6 @@
 from TTS.api import TTS
-from app.utils import dataframe_to_dict
 from app.tts_engine.base import BaseTTSModel
+from app.utils import dataframe_to_dict
 import re
 import os
 from dotenv import load_dotenv
