@@ -45,13 +45,16 @@ A unified Text‑to‑Speech (TTS) and Speech‑to‑Text (STT) platform that le
 
 ## Usage
 
-* The application will be available at [http://localhost:7860](http://localhost:5000) (default port).
+- The application will be available at [http://localhost:7860](http://localhost:5000) (default port).
 
 ## Notes
 
-* The `.env` file should be configured before running the application.
-* The `run` script will automatically create a virtual environment and install necessary packages if they do not exist.
+- The `.env` file should be configured before running the application.
+- The `run` script will automatically create a virtual environment and install necessary packages if they do not exist.
 
 ## Future Development
 
-* Support for additional text-to-speech models will be added in future updates.
+- Support for additional text-to-speech models will be added in future updates.
+- Real‑time WebSocket transcription & synthesis
+- Management of models via a seperate service
+- Custom prompts for transcription
