@@ -35,7 +35,6 @@ if [[ "$1" == "--download-models" ]]; then
     python app/download_models.py
 elif [[ "$1" == "--dev" ]]; then
     echo "Running in development mode."
-    # gunicorn -w 1 -k uvicorn.workers.UvicornWorker --bind "$HOST_SERVER_IP:$HOST_SERVER_PORT" --reload --log-level debug app.main:app
     python -m app.main
 elif [[ "$1" == "--prod" ]]; then
     echo "Running in production mode."

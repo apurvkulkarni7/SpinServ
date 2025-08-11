@@ -10,11 +10,8 @@ import uuid
 import time
 from multiprocessing import Process, Manager
 from typing import Dict, List, Generator, Tuple, Any
-from pytubefix import YouTube
-from pytubefix.cli import on_progress
 import gradio as gr
-import re
-import tempfile
+
 
 from app.utils import (
     load_text,
@@ -24,6 +21,7 @@ from app.utils import (
     prepare_header,
     get_lang,
     update_dropdown,
+    get_youtube
 )
 from app.stt_engine.whisper_large import whisper_transcription, languages
 from app.tts_engine.subtitle_generator import WhisperSubtitleGenerator
@@ -609,16 +607,6 @@ def build_kokoro_tab(
     )
 
 
-def get_youtbe_audio(url:str):
-
-    tmp_dir = tempfile.TemporaryDirectory(delete=False)
-    progress_callback = on_progress
-    try:
-        yt = YouTube(url, on_progress_callback=progress_callback)
-    except Exception as exc:
-        raise ValueError(f"Could not initialise YouTube object for URL {url!r}: {exc}")
-    audio = yt.streams.get_audio_only().download(output_path=tmp_dir.name)
-    return audio
 
 def build_stt_tab() -> Tuple[
     gr.Row,
@@ -640,38 +628,9 @@ def build_stt_tab() -> Tuple[
                     youtube_source_btn = gr.Button("Submit")
                     embed_video = gr.HTML(visible=False)
                     audio_source = gr.Audio(label="Upload Audio File", type="filepath", visible=False, editable=True)
+                    youtube_source_btn.click(fn=get_youtube, inputs=[youtube_source], outputs=[embed_video,audio_source])
 
-            with gr.Tab("Whisper Large V3"):
-                def get_youtube(youtube_source:str):
-                    
-                    # video link
-                    if "watch?v=" in youtube_source:
-                        match = re.search(r"v=([^&]+)", youtube_source)
-                        #youtube_source = youtube_source.replace("watch?v=","embed/")
-                    
-                    # sharelink
-                    if "https://youtu.be/" in youtube_source:
-                        match = re.search(r".be/([^&]+)\?si",youtube_source)
-                        youtube_source = youtube_source.replace("watch?v=","embed/")
-                        youtube_source = youtube_source.replace("https://youtu.be/", "https://www.youtube.com/embed/")
-                    
-                    if match:
-                        video_code = match.group(1)
-                        youtube_source = "https://www.youtube.com/embed/" + video_code
-
-                    #embed_html = f'<embed width="100%" src="{youtube_source}" title="YouTube video player"></embed>'
-                    embed_html = f'<iframe width="100%" height="345" src="{youtube_source}"></iframe>'
-                    embed_video = gr.HTML(embed_html, visible=True)
-                    
-                    audio_from_youtue = get_youtbe_audio(youtube_source)
-                    
-                    audio_source = gr.Audio(label="Upload Audio File", type="filepath", interactive=False, visible=True, value=audio_from_youtue, show_download_button=False)
-
-                    return embed_video, audio_source
-                
-                youtube_source_btn.click(fn=get_youtube, inputs=[youtube_source], outputs=[embed_video,audio_source])
-                
-                
+            with gr.Tab("Whisper Large V3"):    
                 language_dropdown = gr.Dropdown(
                     label="Select Audio Language",
                     info="If set, the transcription will be faster",

@@ -7,6 +7,7 @@ from datetime import timedelta
 from pydub import AudioSegment
 import tempfile
 from app.utils import chatbot, write_to_file
+import ffmpeg
 
 languages = [
     "auto-detect",
@@ -130,6 +131,40 @@ def get_audio_duration(filepath):
     audio = AudioSegment.from_file(filepath)
     return len(audio) / 1000.0  # duration in seconds
 
+def optimize_audio_if_large(input_file: str,max_size_mb: int = 20):
+    if not os.path.isfile(input_file):
+        raise FileNotFoundError(f"Input file not found: {input_file}")
+    
+    audio_dir = os.path.dirname(input_file)
+    output_file = os.path.join(audio_dir,'output.ogg')
+
+    file_size = os.path.getsize(input_file)
+    size_mb = file_size / (1024 * 1024)
+    print(f"Input file size: {size_mb:.2f} MB")
+
+    if size_mb > max_size_mb:
+        print(f"File larger than {max_size_mb} MB. Optimizing...")
+        (
+            ffmpeg
+            .input(input_file)
+            .output(
+                output_file,
+                vn=None,
+                map_metadata='-1',
+                ac=1,
+                **{'c:a': 'libopus'},
+                **{'b:a': '12k'},
+                application='voip'
+            )
+            .run(overwrite_output=True)
+        )
+        print(f"Optimized file saved as: {output_file}")
+        return output_file
+    else:
+        print(f"File size is under {max_size_mb} MB. No optimization needed for file:")
+        print(f"{input_file} : {os.path.getsize(input_file)/(1024*1024)}")
+        return input_file
+
 
 def format_srt_timestamp(seconds: float) -> str:
     """Convert seconds to SRT timestamp format: HH:MM:SS,mmm"""
@@ -172,7 +207,9 @@ def whisper_transcription(
 ):
     """audio: path to audio file in wav format"""
 
-    audio_file = open(audio, "rb")
+    audio_opt = optimize_audio_if_large(input_file=audio)
+    
+    audio_file = open(audio_opt, "rb")
     
     client = OpenAI(
         base_url="https://llm.scads.ai/v1", api_key=os.environ["OPENAI_API_KEY"]

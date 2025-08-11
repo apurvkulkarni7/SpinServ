@@ -8,6 +8,11 @@ import os
 from dotenv import load_dotenv
 from openai import OpenAI, InternalServerError
 import json
+from pytubefix import YouTube
+from pytubefix.cli import on_progress
+import re
+import tempfile
+import ffmpeg
 
 load_dotenv()
 
@@ -228,3 +233,46 @@ def write_to_file(contents, file_path, write_type='w'):
     with open(file=file_path, mode=write_type, encoding="utf-8") as f:
         f.write(contents)
     return file_path
+
+
+def get_youtbe_audio(url:str):
+
+    tmp_dir = tempfile.TemporaryDirectory(delete=False)
+    progress_callback = on_progress
+    try:
+        yt = YouTube(url, on_progress_callback=progress_callback)
+    except Exception as exc:
+        raise ValueError(f"Could not initialise YouTube object for URL {url!r}: {exc}")
+    audio = yt.streams.get_audio_only().download(output_path=tmp_dir.name)
+    return audio
+
+def get_youtube(youtube_source:str):
+    
+    # video link
+    if "watch?v=" in youtube_source:
+        match = re.search(r"v=([^&]+)", youtube_source)
+        #youtube_source = youtube_source.replace("watch?v=","embed/")
+    
+    # sharelink
+    if "https://youtu.be/" in youtube_source:
+        match = re.search(r".be/([^&]+)\?si",youtube_source)
+        youtube_source = youtube_source.replace("watch?v=","embed/")
+        youtube_source = youtube_source.replace("https://youtu.be/", "https://www.youtube.com/embed/")
+    
+    if match:
+        video_code = match.group(1)
+        youtube_source = "https://www.youtube.com/embed/" + video_code
+
+    #embed_html = f'<embed width="100%" src="{youtube_source}" title="YouTube video player"></embed>'
+    embed_html = f'<iframe width="100%" height="345" src="{youtube_source}"></iframe>'
+    embed_video = gr.HTML(embed_html, visible=True)
+    
+    audio = get_youtbe_audio(youtube_source)
+
+    audio_source = gr.Audio(label="Upload Audio File", type="filepath", interactive=False, visible=True, value=audio, show_download_button=False)
+
+    return embed_video, audio_source
+
+
+
+
