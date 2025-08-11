@@ -2,11 +2,15 @@
 
 ## Overview
 
-A simple text-to-speech application utilizing the XTTSV2 model, with future support for additional models.
+A unified Text‑to‑Speech (TTS) and Speech‑to‑Text (STT) platform that lets you: 
+- Generate natural‑sounding voice from any text (XTTS‑V2, with more models coming).  
+- Transcribe audio to text in multiple languages.  
+- Translate transcriptions to a target language of your choice.  
 
 ## Requirements
 
-* Python 3.11+
+- Python 3.12
+- ffmpeg
 
 ## Getting Started
 
@@ -23,13 +27,14 @@ A simple text-to-speech application utilizing the XTTSV2 model, with future supp
     ```bash
     docker build -t spinserv .
     ```
-2. To start the service in development mode, use the following command:
+2. Copy the .env.template file to .env and configure the environment variables.
+3. To start the service in development mode, use the following command:
     ```bash
     docker compose up spinserv-dev
     ```
    This will run the service with the command `python -m app.main`.
 
-3. To start the service in production mode, use the following command:
+4. To start the service in production mode, use the following command:
     ```bash
     docker compose spinserv-prod
     ```
