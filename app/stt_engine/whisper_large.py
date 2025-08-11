@@ -241,7 +241,7 @@ def whisper_transcription(
 
         if translate:
             system_prompt = "You are a professional translator. Translate the text to formal and polite language."
-            user_prompt = f"Translate the following text into {", ".join(tr_languages)}:\n\n'{transcription_text}'\n\nRespond with each translation separated and labeled clearly. The text should be in simple text format"
+            user_prompt = f"""Translate the following text into {', '.join(tr_languages)}:\n\n'{transcription_text}'\n\nRespond with each translation separated and labeled clearly. The text should be in simple text format"""
             translated_text = chatbot(system_prompt=system_prompt, user_prompt=user_prompt)
             translated_file = tempfile.NamedTemporaryFile(suffix=".txt", delete=False)
             translated_file_path = translated_file.name
@@ -257,7 +257,7 @@ def whisper_transcription(
                 with open(subtitle_file_path, "r") as f:
                     subs = f.read()
                     system_prompt = "You are a professional translator. Translate the text to formal and polite language."
-                    user_prompt = f"Translate the following subtitle text into {", ".join(sub_tr_languages)}:\n\n'{subs}'\n\nRespond with each translation separated and labeled clearly. Preserve the original timestamp."
+                    user_prompt = f"Translate the following subtitle text into {', '.join(sub_tr_languages)}:\n\n'{subs}'\n\nRespond with each translation separated and labeled clearly. Preserve the original timestamp."
                     subtitle_tr_contents = chatbot(system_prompt=system_prompt, user_prompt=user_prompt)
                 write_to_file(subtitle_tr_contents, subtitle_tr_file_path)
             if not subtitle:

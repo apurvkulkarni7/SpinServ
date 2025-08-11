@@ -73,7 +73,7 @@ You are a professional translator.Translate all provided text into a formal and 
 
 Display only the JSON content in plain text — not inside a code block.
                 """
-                user_prompt = f"Translate the following subtitle text into {", ".join(translation_languages)}:\n\n'{subtitle_content}'."
+                user_prompt = f"Translate the following subtitle text into {', '.join(translation_languages)}:\n\n'{subtitle_content}'."
                 subtitle_tr_contents = chatbot(system_prompt=system_prompt, user_prompt=user_prompt)
             write_to_file(subtitle_tr_contents, subtitle_tr_file_path)
             subtitle_tr_contents_json = json.loads(subtitle_tr_contents)

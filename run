@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-source .env
+if [ -f .env ]; then
+    source .env
+fi
 
 if ! command -v python3 2>/dev/null >/dev/null; then
     echo "Cannot find python3. Cannot continue"
@@ -38,7 +40,7 @@ elif [[ "$1" == "--dev" ]]; then
     python -m app.main
 elif [[ "$1" == "--prod" ]]; then
     echo "Running in production mode."
-    gunicorn -w 4 --timeout 60 -k uvicorn.workers.UvicornWorker --bind "$HOST_SERVER_IP:$HOST_SERVER_PORT" --log-level info app.main:app
+    gunicorn -w 1 --timeout 60 -k uvicorn.workers.UvicornWorker --bind "$HOST_SERVER_IP:$HOST_SERVER_PORT" --log-level info app.main:app
 else
     echo "Incorrect input."
 fi

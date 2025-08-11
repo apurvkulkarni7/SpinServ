@@ -12,7 +12,6 @@ from pytubefix import YouTube
 from pytubefix.cli import on_progress
 import re
 import tempfile
-import ffmpeg
 
 load_dotenv()
 

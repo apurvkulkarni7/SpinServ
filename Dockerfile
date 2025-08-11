@@ -1,9 +1,10 @@
-FROM python:3.11.0-slim
+FROM python:3.12.0-slim
+
 WORKDIR /app
 
 ENV COQUI_TOS_AGREED="1"
 
-RUN apt update && apt upgrade -y
+RUN apt update && apt upgrade -y && apt install -y ffmpeg
 
 COPY requirements.txt .
 
@@ -15,7 +16,6 @@ RUN python -m venv venv && \
 COPY ./app /app/app/
 COPY ./run /app/
 
-RUN . venv/bin/activate && \
-    python app/download_models.py
+RUN chmod +x ./run
 
-ENTRYPOINT ["./run"]
+RUN ./run --download-models
