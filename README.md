@@ -1,11 +1,13 @@
-# Text To Speech
+# SpInServ: Speech Intelligence Service
 
 ## Overview
 
-A unified Text‑to‑Speech (TTS) and Speech‑to‑Text (STT) platform that lets you: 
-- Generate natural‑sounding voice from any text (XTTS‑V2, with more models coming).  
+SpInServ (Speech Intelligence Service) is a unified Text‑to‑Speech (TTS) and
+Speech‑to‑Text (STT) platform that lets you: 
+- Generate natural‑sounding voice from any text (usin XTTS‑V2, Kokoro).  
 - Transcribe audio to text in multiple languages.  
-- Translate transcriptions to a target language of your choice.  
+- Translate transcriptions to a target language of your choice.
+- Generate subtitles in SRT format
 
 ## Requirements
 
