@@ -37,8 +37,7 @@ class WhisperSubtitleGenerator:
 
     def segments_to_srt(self, segments, audio_file_path: str, translation: bool = False,translation_languages: list=[]) -> str:
         """Convert Whisper segments to an SRT file."""
-        tempdir_obj = TemporaryDirectory(delete=False)
-        tempdir_path = tempdir_obj.name
+        tempdir_path = os.path.dirname(audio_file_path)
 
         subtitle_file_path = os.path.join(tempdir_path,"subtitle.srt")
         with open(subtitle_file_path, "w", encoding="utf-8") as f:

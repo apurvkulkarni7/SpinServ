@@ -273,5 +273,39 @@ def get_youtube(youtube_source:str):
     return embed_video, audio_source
 
 
+from multiprocessing import Manager
+import time
+from tempfile import TemporaryDirectory
 
+class SessionDict:
+    def __init__(self, max_size=10):
+        self.max_size = max_size
+        self.manager = Manager()
+        self.session_dict = self.manager.dict()
+    
+    def _init_session_dict(self, session_id: str):
+        if len(self.session_dict) >= self.max_size:
+            self._flush()
+        timestamp = time.time()
+        self.session_dict[session_id] = self.manager.dict()
+        self.session_dict[session_id]['timestamp'] = timestamp
+        self.session_dict[session_id]['output_dir_obj'] = TemporaryDirectory(delete=False, ignore_cleanup_errors=True)
+        self.session_dict[session_id]['output_dir'] = self.session_dict[session_id]['output_dir_obj'].name
+                
+    def put(self, session_id, key, value):
+        if session_id not in self.session_dict.keys():
+            self._init_session_dict(session_id)
+        self.session_dict[session_id][key] = value
 
+    def get(self, session_id):
+        return self.session_dict.get(session_id)
+
+    def _flush(self):
+        print(f"Max size of the dictionary reached: {len(self.session_dict)}")
+        last_n_sessions = int(0.3*len(self.session_dict))
+        print("Flushing")
+        sorted_sessions = sorted(self.session_dict, key=lambda session: self.get(session).get("timestamp"))
+        for session in sorted_sessions[:last_n_sessions]:
+            print(f"Clearing : {session}")
+            self.session_dict[session]['output_dir_obj'].cleanup()
+            del self.session_dict[session]

@@ -205,12 +205,10 @@ def whisper_transcription(
     subtitle_tr=False,
     sub_tr_languages=[],
 ):
-    """audio: path to audio file in wav format"""
 
     audio_opt = optimize_audio_if_large(input_file=audio)
-    
     audio_file = open(audio_opt, "rb")
-    
+
     client = OpenAI(
         base_url="https://llm.scads.ai/v1", api_key=os.environ["OPENAI_API_KEY"]
     )
@@ -223,7 +221,7 @@ def whisper_transcription(
 
     if input_language != "auto-detect":
         model_params["language"] = input_language
-    # Only possible if the audio file size is below 25MB
+    
     transcription = client.audio.transcriptions.create(**model_params)
     if transcription:
         translated_text = None
@@ -240,7 +238,7 @@ def whisper_transcription(
         transcription_lang = transcription.language
 
         if translate:
-            system_prompt = "You are a professional translator. Translate the text to formal and polite language."
+            system_prompt = "You are a professional translator. Translate the text as it is. Output only the translated content no additional commentary."
             user_prompt = f"""Translate the following text into {', '.join(tr_languages)}:\n\n'{transcription_text}'\n\nRespond with each translation separated and labeled clearly. The text should be in simple text format"""
             translated_text = chatbot(system_prompt=system_prompt, user_prompt=user_prompt)
             translated_file = tempfile.NamedTemporaryFile(suffix=".txt", delete=False)

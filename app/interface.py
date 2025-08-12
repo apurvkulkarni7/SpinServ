@@ -1,11 +1,3 @@
-"""
-Interface module for the SpinServ application.
-
-This module builds the Gradio UI for both Text‑to‑Speech (TTS) and Speech‑to‑Text (STT)
-services, manages background processes for TTS generation, and provides helper
-functions to keep the UI construction readable and maintainable.
-"""
-
 import uuid
 import time
 from multiprocessing import Process, Manager
@@ -37,8 +29,11 @@ KOKORO_MODEL = "kokoro"
 # Global objects
 # --------------------------------------------------------------------------- #
 processes: Dict[str, Process] = {}
-manager = Manager()
-tts_output = manager.dict()
+# manager = Manager()
+# session_dict = manager.dict()
+from app.utils import SessionDict
+
+SESSION_MANAGER = SessionDict()
 subtitle_generator = WhisperSubtitleGenerator(model_size="tiny")
 
 translation_language_list_total = [
@@ -53,36 +48,25 @@ translation_language_list_total = [
 # Helper functions
 # --------------------------------------------------------------------------- #
 
-
 def xttsv2_tab_selected() -> gr.State:
     """Return a Gradio State indicating the XTTSV2 tab is selected."""
     return gr.State(XTTSV2_MODEL)
-
 
 def kokoro_tab_selected() -> gr.State:
     """Return a Gradio State indicating the Kokoro tab is selected."""
     return gr.State(KOKORO_MODEL)
 
-
 def create_session_id() -> str:
     """Generate a new UUID string for a user session."""
     return str(uuid.uuid4())
 
-
-def init_session() -> Tuple[gr.State, Any]:
-    """
-    Initialise a new session.
-
-    Returns
-    -------
-    session_id : gr.State
-        The generated session identifier.
-    tts_dict : manager.dict
-        A shared dictionary for storing TTS results for this session.
-    """
+def init_session() -> gr.State:
     session_id = gr.State(create_session_id())
-    tts_output[session_id.value] = manager.dict()
-    return session_id, tts_output[session_id.value]
+    session_id_value = session_id.value
+    SESSION_MANAGER._init_session_dict(session_id_value)
+    print(f"Started new session: {session_id_value}")
+    print(SESSION_MANAGER.get(session_id_value))
+    return session_id
 
 def create_gui_input():
     # Text input / file upload
@@ -211,16 +195,7 @@ def create_gui_output():
     return output, synth_button, cancel_button, audio_output, download_audio_btn, download_subtitle_btn, download_subtitle_tr_btn
 
 def tts_task(session_id: str, args: Dict[str, Any]) -> None:
-    """
-    Background task that runs TTS synthesis and optional subtitle generation.
-
-    Parameters
-    ----------
-    session_id : str
-        Identifier of the user session.
-    args : dict
-        Dictionary containing all parameters required for synthesis.
-    """
+    
     print(f"[{session_id}] TTS synthesis started...")
 
     audio_path = args["tts_model"].synthesize(
@@ -235,24 +210,25 @@ def tts_task(session_id: str, args: Dict[str, Any]) -> None:
         speed=args["speed"],
         output_sample_rate=args["sample_rate"],
     )
-    tts_output[session_id]["audio_path"] = audio_path
+    SESSION_MANAGER.put(session_id,"audio_path",audio_path)
     print(f"[{session_id}] TTS synthesis completed.")
 
     if args["generate_subtitle"] or args["generate_subtitle_tr"]:
         transcription = subtitle_generator.transcribe_audio(audio_path)
         (
-            tts_output[session_id]["subtitle_path"],
-            tts_output[session_id]["subtitle_tr_path"],
+            subtitle_path,
+            subtitle_tr_path,
         ) = subtitle_generator.segments_to_srt(
             segments=transcription["segments"],
             audio_file_path=audio_path,
             translation=args["generate_subtitle_tr"],
             translation_languages=args["translation_language_list"],
         )
-
+        SESSION_MANAGER.put(session_id,"subtitle_path",subtitle_path)
+        SESSION_MANAGER.put(session_id,"subtitle_tr_path",subtitle_tr_path)
 
 def start_tts(
-    session_id: str,
+    session_id: gr.State,
     tts_model: Any,
     text: str,
     dictionary_df: Any,
@@ -268,17 +244,10 @@ def start_tts(
     generate_subtitle_tr: bool,
     translation_language_list: List[str],
 ) -> Generator[Tuple[Any, ...], None, None]:
-    """
-    Launch a background TTS process and stream results back to the UI.
-
-    Yields
-    ------
-    Tuple containing:
-        - audio file path,
-        - audio download button,
-        - subtitle download button,
-        - translated subtitle download button.
-    """
+    
+    if isinstance(session_id, gr.State):
+        session_id = session_id.value
+    
     # Terminate any existing process for this session
     if session_id in processes and processes[session_id].is_alive():
         processes[session_id].terminate()
@@ -314,9 +283,11 @@ def start_tts(
 
         while p.is_alive():
             time.sleep(0.5)
-
-        output = tts_output.get(session_id, None)
-
+        try:
+            output = SESSION_MANAGER.get(session_id)
+        except:
+            output = None
+        print(f"{session_id}: {output}")
         if output:
             audio_path = output.get("audio_path")
             sub_path = output.get("subtitle_path")
@@ -350,11 +321,9 @@ def start_tts(
     except:
         yield null_output
 
-
 def cancel_tts(session_id: str) -> Generator[None, None, None]:
-    """
-    Cancel a running TTS process for the given session.
-    """
+    if isinstance(session_id,gr.State):
+        session_id = session_id.value
     p = processes.get(session_id)
     if p and p.is_alive():
         print(f"[{session_id}] Terminating process {p}")
@@ -366,9 +335,164 @@ def cancel_tts(session_id: str) -> Generator[None, None, None]:
         gr.DownloadButton("Download translated subtitle", interactive=False, visible=False),
     )
 
+def stt_task(session_id: str, args: Dict[str, Any]) -> None:
+    print(f"[{session_id}] STT synthesis started...")
+    (
+        transcription,
+        translation,
+        transcription_path,
+        translation_path,
+        subtitle_path,
+        subtitle_tr_path,
+    ) = whisper_transcription(
+        audio=args["audio"],
+        input_language=args["input_lang"],
+        translate=args["translate"],
+        tr_languages=args["tr_lang"],
+        subtitle=args["generate_subtitle"],
+        subtitle_tr=args["generate_subtitle_translation"],
+        sub_tr_languages=args["sub_tr_lang"]
+        )
+    
+    SESSION_MANAGER.put(session_id,"transcription",transcription)
+    SESSION_MANAGER.put(session_id,"translation",translation)
+    SESSION_MANAGER.put(session_id,"transcription_path",transcription_path)
+    SESSION_MANAGER.put(session_id,"translation_path",translation_path)
+    SESSION_MANAGER.put(session_id,"subtitle_path",subtitle_path)
+    SESSION_MANAGER.put(session_id,"subtitle_tr_path",subtitle_tr_path)
+
+    print(f"[{session_id}] STT synthesis completed.")
+
+def start_stt(
+    session_id: gr.State,
+    audio_path,
+    input_lang,
+    translate,
+    tr_lang,
+    generate_subtitle,
+    generate_subtitle_translation,
+    sub_tr_lang
+) -> Generator[Tuple[Any, ...], None, None]:
+
+    if isinstance(session_id, gr.State):
+        session_id = session_id.value
+
+    # Terminate any existing process for this session
+    if session_id in processes and processes[session_id].is_alive():
+        processes[session_id].terminate()
+        processes[session_id].join()
+
+    args = {
+        "audio": audio_path,
+        "input_lang":input_lang,
+        "translate":translate,
+        "tr_lang":tr_lang,
+        "generate_subtitle":generate_subtitle,
+        "generate_subtitle_translation":generate_subtitle_translation,
+        "sub_tr_lang":sub_tr_lang
+    }
+
+    print(f"{session_id} : {args}")
+
+    null_output = (
+        gr.Textbox(label="Transcription",value="", visible=True,interactive=False),
+        gr.Textbox(label="Translation", visible=False,interactive=False),
+        gr.DownloadButton("Download transcription",interactive=False,visible=False,),
+        gr.DownloadButton("Download translation",interactive=False,visible=False,),
+        gr.DownloadButton("Download subtitle",interactive=False,visible=False,),
+        gr.DownloadButton("Download translated subtitle",interactive=False,visible=False,),
+    )
+
+    try:
+        p = Process(target=stt_task, args=(session_id, args))
+        processes[session_id] = p
+        p.start()
+
+        while p.is_alive():
+            time.sleep(0.5)
+        try:
+            output = SESSION_MANAGER.get(session_id)
+        except:
+            output = None
+        print(f"{session_id}: {output}")
+        if output:
+            transcription = output.get("transcription")
+            transcription_path = output.get("transcription_path")
+            translation = output.get("translation")
+            translation_path = output.get("translation_path")
+            subtitle_path = output.get("subtitle_path")
+            subtitle_tr_path = output.get("subtitle_tr_path")
+
+            visible_trs = transcription_path is not None
+            visible_trl = translation is not None
+            visible_sub = subtitle_path is not None
+            visible_sub_tr = subtitle_tr_path is not None
+
+            yield (
+                gr.Textbox(
+                    label="Transcription",
+                    value=transcription,
+                    interactive=visible_trs,
+                    visible=True,
+                    lines=15,
+                    max_lines=15,
+                ),
+                gr.Textbox(
+                    label="Translation",
+                    value=translation,
+                    visible=visible_trl,
+                    interactive=visible_trl,
+                    lines=15,
+                    max_lines=15,
+                ),
+                gr.DownloadButton(
+                    "Download transcription",
+                    value=transcription_path,
+                    interactive=visible_trs,
+                    visible=visible_trs,
+                ),
+                gr.DownloadButton(
+                    "Download translation",
+                    value=translation_path,
+                    interactive=visible_trl,
+                    visible=visible_trl,
+                ),
+                gr.DownloadButton(
+                    "Download subtitle",
+                    value=subtitle_path,
+                    interactive=visible_sub,
+                    visible=visible_sub,
+                ),
+                gr.DownloadButton(
+                    "Download translated subtitle",
+                    value=subtitle_tr_path,
+                    interactive=visible_sub_tr,
+                    visible=visible_sub_tr,
+                ),
+            )
+        else:
+            yield null_output
+    except:
+        yield null_output
+
+def cancel_stt(session_id: gr.State) -> Generator[None, None, None]:
+    if isinstance(session_id,gr.State):
+        session_id = session_id.value
+    p = processes.get(session_id)
+    if p and p.is_alive():
+        print(f"[{session_id}] Terminating process {p}")
+        p.kill()
+    yield (
+        gr.Textbox(label="Transcription", value="", visible=True, interactive=False),
+        gr.Textbox(label="Translation", visible=False,interactive=False),
+        gr.DownloadButton("Download transcription",interactive=False,visible=False,),
+        gr.DownloadButton("Download translation",interactive=False,visible=False,),
+        gr.DownloadButton("Download subtitle",interactive=False,visible=False,),
+        gr.DownloadButton("Download translated subtitle",interactive=False,visible=False,)
+    )
 
 def build_xttsv2_tab(
-    session_id: str,
+    session_id: gr.State,
     tts_model_state: gr.State,
     text_input: gr.Textbox,
     dictionary_table: gr.DataFrame,
@@ -376,13 +500,9 @@ def build_xttsv2_tab(
     gr.Column,
     gr.Column,
 ]:
-    """
-    Construct the XTTSV2 tab UI components and bind their callbacks.
-    Returns the components that need to be wired to the main interface.
-    """
     tts_model_name = "xttsv2"
     tts_model_state = gr.State(tts_model_name)
-
+    # session_id = gr.State(session_id)
     # Model selection UI
     with gr.Column() as setup:
         with gr.Row():
@@ -439,7 +559,7 @@ def build_xttsv2_tab(
 
     # Initialise model
     tts_model = gr.State(get_tts_model(
-        device="cuda", model_name=tts_model_state.value
+        device="cuda", model_name=tts_model_state.value, session=SESSION_MANAGER.get(session_id.value)
     ))
 
     (
@@ -495,9 +615,8 @@ def build_xttsv2_tab(
         output,
     )
 
-
 def build_kokoro_tab(
-    session_id: str,
+    session_id: gr.State,
     tts_model_state: gr.State,
     text_input: gr.Textbox,
     dictionary_table: gr.DataFrame,
@@ -505,13 +624,14 @@ def build_kokoro_tab(
     gr.Column,
     gr.Column,
 ]:
-    """
-    Construct the Kokoro tab UI components and bind their callbacks.
-    """
+
+    gr.Markdown("This service is provided through the [ScaDS.AI LLM Service](https://llm.scads.ai/). By using it, you agree to adhere to the additional policies and guidelines established by ScaDS.AI.")
+    
     tts_model_name = "kokoro"
     tts_model_state = gr.State(tts_model_name)
+    #session_id = gr.State(session_id)
+    
     # Model‑specific UI
-
     with gr.Column() as setup:
         with gr.Row() as speaker_row:
             lang_dropdown = gr.Dropdown(
@@ -560,7 +680,7 @@ def build_kokoro_tab(
 
     # Initialise model
     tts_model = gr.State(get_tts_model(
-        device="cuda", model_name=tts_model_state.value
+        device="cuda", model_name=tts_model_state.value, session=SESSION_MANAGER.get(session_id.value)
     ))
 
     synth_button.click(
@@ -606,9 +726,7 @@ def build_kokoro_tab(
         output,
     )
 
-
-
-def build_stt_tab() -> Tuple[
+def build_stt_tab(session_id: gr.State,) -> Tuple[
     gr.Row,
 ]:
     """
@@ -630,7 +748,8 @@ def build_stt_tab() -> Tuple[
                     audio_source = gr.Audio(label="Upload Audio File", type="filepath", visible=False, editable=True)
                     youtube_source_btn.click(fn=get_youtube, inputs=[youtube_source], outputs=[embed_video,audio_source])
 
-            with gr.Tab("Whisper Large V3"):    
+            with gr.Tab("Whisper Large V3"):
+                gr.Markdown("This service is provided through the [ScaDS.AI LLM Service](https://llm.scads.ai/). By using it, you agree to adhere to the additional policies and guidelines established by ScaDS.AI.")
                 language_dropdown = gr.Dropdown(
                     label="Select Audio Language",
                     info="If set, the transcription will be faster",
@@ -652,7 +771,9 @@ def build_stt_tab() -> Tuple[
                     sub_tr_lang_dropdown = get_translation_dropdown(False)
 
             # Transcription button
-            process_audio_button = gr.Button("Transcribe")
+            with gr.Row():
+                process_btn = gr.Button("Transcribe")
+                cancel_btn = gr.Button("❌ Cancel Generation")
 
         with gr.Column() as output_stt:
             # Output boxes
@@ -663,12 +784,13 @@ def build_stt_tab() -> Tuple[
                 lines=15,
                 max_lines=15,
             )
-            download_transcription_btn = gr.DownloadButton(
-                "Download transcription", interactive=False, visible=False
-            )
-            download_subtitle_btn = gr.DownloadButton(
-                "Download subtitle", interactive=False, visible=False
-            )
+            with gr.Row():
+                download_transcription_btn = gr.DownloadButton(
+                    "Download transcription", interactive=False, visible=False
+                )
+                download_subtitle_btn = gr.DownloadButton(
+                    "Download subtitle", interactive=False, visible=False
+                )
             translation_textbox = gr.Textbox(
                 label="Translation",
                 show_copy_button=True,
@@ -677,12 +799,13 @@ def build_stt_tab() -> Tuple[
                 lines=15,
                 max_lines=15,
             )
-            download_translation_btn = gr.DownloadButton(
-                "Download translation", interactive=False, visible=False
-            )
-            download_subtitle_tr_btn = gr.DownloadButton(
-                "Download translated subtitle", interactive=False, visible=False
-            )
+            with gr.Row():
+                download_translation_btn = gr.DownloadButton(
+                    "Download translation", interactive=False, visible=False
+                )
+                download_subtitle_tr_btn = gr.DownloadButton(
+                    "Download translated subtitle", interactive=False, visible=False
+                )
 
     # Callback to render translation dropdowns
     translate_checkbox.change(
@@ -694,83 +817,12 @@ def build_stt_tab() -> Tuple[
         fn=get_translation_dropdown,
         inputs=[generate_subtitle_translation_checkbox],
         outputs=[sub_tr_lang_dropdown],
-    )
+    )  
 
-    # Transcription function
-    def get_transcription(
-        audio,
-        input_lang,
-        translate,
-        tr_lang,
-        generate_subtitle,
-        generate_subtitle_translation,
-        sub_tr_lang,
-    ):
-        (
-            transcription,
-            translation,
-            transcription_path,
-            translation_path,
-            subtitle_path,
-            subtitle_tr_path,
-        ) = whisper_transcription(
-            audio,
-            input_lang,
-            translate,
-            tr_lang,
-            generate_subtitle,
-            generate_subtitle_translation,
-            sub_tr_lang,
-        )
-        visible_tr = translation is not None
-        visible_sub = subtitle_path is not None
-        visible_sub_tr = subtitle_tr_path is not None
-
-        return (
-            gr.Textbox(
-                label="Transcription",
-                value=transcription,
-                interactive=True,
-                lines=15,
-                max_lines=15,
-            ),
-            gr.Textbox(
-                label="Translation",
-                value=translation,
-                visible=visible_tr,
-                interactive=True,
-                lines=15,
-                max_lines=15,
-            ),
-            gr.DownloadButton(
-                "Download transcription",
-                value=transcription_path,
-                interactive=True,
-                visible=True,
-            ),
-            gr.DownloadButton(
-                "Download translation",
-                value=translation_path,
-                interactive=visible_tr,
-                visible=visible_tr,
-            ),
-            gr.DownloadButton(
-                "Download subtitle",
-                value=subtitle_path,
-                interactive=visible_sub,
-                visible=visible_sub,
-            ),
-            gr.DownloadButton(
-                "Download translated subtitle",
-                value=subtitle_tr_path,
-                interactive=visible_sub_tr,
-                visible=visible_sub_tr,
-            ),
-        )
-
-    process_audio_button.click(
-        fn=get_transcription,
+    process_btn.click(
+        fn=start_stt,
         inputs=[
+            session_id,
             audio_source,
             language_dropdown,
             translate_checkbox,
@@ -789,9 +841,21 @@ def build_stt_tab() -> Tuple[
         ],
     )
 
+    cancel_btn.click(
+        fn=cancel_stt,
+        inputs=[session_id],
+        outputs=[
+            transcription_textbox,
+            translation_textbox,
+            download_transcription_btn,
+            download_translation_btn,
+            download_subtitle_btn,
+            download_subtitle_tr_btn,
+        ],
+    )
+
     # Return all components that need to be placed in the layout
     return gui_stt
-
 
 def build_interface() -> gr.Blocks:
     """
@@ -803,8 +867,15 @@ def build_interface() -> gr.Blocks:
         css_paths=["app/static/css/style.css"],
     ) as demo:
         # Initialise session
-        session_id, _ = init_session()
-
+        session_id = gr.State("init")
+        SESSION_MANAGER._init_session_dict(session_id.value)
+        
+        demo.load(fn=init_session, outputs=[session_id])
+        
+        # if session_id.value != None:
+        #     session_id = gr.State("init")
+        #     SESSION_MANAGER._init_session_dict(session_id.value)
+        
         # Header
         header = gr.HTML(
             """
@@ -856,6 +927,6 @@ def build_interface() -> gr.Blocks:
         # STT Tab
         # ------------------------------------------------------------------- #
         with gr.Tab("Speech ➡️ Text", elem_id="serviceType") as stt_tab:
-            stt = build_stt_tab()
+            stt = build_stt_tab(session_id=session_id)
 
     return demo
