@@ -1,6 +1,6 @@
 from TTS.api import TTS
-from app.utils import dataframe_to_dict
 from app.tts_engine.base import BaseTTSModel
+from app.utils import dataframe_to_dict
 import re
 import os
 from dotenv import load_dotenv
@@ -8,12 +8,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class XTTSv2TTSModel(BaseTTSModel):
-    """
-    Wrapper for XTTSv2 model.
-    """
-
-    def __init__(self, model_name="xttsv2",device="cpu"):
-        super().__init__(model_name,device)
+    def __init__(self, session,model_name="xttsv2",device="cpu"):
+        super().__init__(model_name=model_name,device=device,session=session)
         print(f"[XTTSv2] Loading model on {device}")
         self.load_model_config
         self.model = TTS(

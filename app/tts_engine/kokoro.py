@@ -9,12 +9,8 @@ from openai import OpenAI
 load_dotenv()
 
 class KokoroTTSModel(BaseTTSModel):
-    """
-    Wrapper for Kokoro model.
-    """
-
-    def __init__(self, model_name="kokoro",device="cpu"):
-        super().__init__(model_name,device)
+    def __init__(self, model_name="kokoro",device="cpu",session={}):
+        super().__init__(model_name=model_name,device=device,session=session)
         print(f"[Kokoro] Loading model on {device}")
         # Maybe get a health check here to see if model is available or not?
         self.model = None

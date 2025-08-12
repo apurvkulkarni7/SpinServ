@@ -7,10 +7,10 @@ class BaseTTSModel(ABC):
     Abstract base class for TTS models.
     """
 
-    def __init__(self, model_name, device="cpu"):
+    def __init__(self, model_name,device: str, session: dict):
         self.device = device
         self.model_name = model_name
-        self.output_path = os.path.join(os.path.abspath(os.environ['OUTPUT_DIR']),'output.wav')
+        self.output_path = os.path.join(os.path.abspath(session.get('output_dir')),'tts.wav')
         os.makedirs(os.path.dirname(self.output_path),exist_ok=True)
         self.load_model_config(model_name)
 
