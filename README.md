@@ -22,7 +22,7 @@ Speech‑to‑Text (STT) platform that lets you:
 ### Hardware
 
 - 8GB Memory (RAM)
-- 10 GB Disk space
+- 20 GB Disk space
 
 ## Getting Started
 
