@@ -52,6 +52,7 @@ Speech‑to‑Text (STT) platform that lets you:
 <video src="spinserv.mp4" frameborder="0" allowfullscreen="true" width="600"> 
 </video>
 
+![spinserv](spinserv.mp4)
 
 ## Notes
 
