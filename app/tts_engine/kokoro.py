@@ -68,9 +68,10 @@ class KokoroTTSModel(BaseTTSModel):
                 input=processed_text,
                 response_format="wav"
             )
-            response.write_to_file(os.path.join(output_dir, "tts_kokoro.wav"))
+            output_path = os.path.join(output_dir, "tts_kokoro.wav")
+            response.write_to_file(output_path)
 
-            return self.output_path
+            return output_path
         except Exception as e:
             print(f"[Kokoro] Error: {e}")
             return f"Error: {str(e)}"
