@@ -8,8 +8,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class XTTSv2TTSModel(BaseTTSModel):
-    def __init__(self, session,model_name="xttsv2",device="cpu"):
-        super().__init__(model_name=model_name,device=device,session=session)
+    def __init__(self, model_name="xttsv2",device="cpu"):
+        super().__init__(model_name=model_name,device=device)
         print(f"[XTTSv2] Loading model on {device}")
         self.load_model_config
         self.model = TTS(
@@ -26,6 +26,7 @@ class XTTSv2TTSModel(BaseTTSModel):
 
     def synthesize(
         self,
+        output_dir,
         text,
         dictionary_df,
         speaker_name,
@@ -37,6 +38,7 @@ class XTTSv2TTSModel(BaseTTSModel):
         speed,
         output_sample_rate
     ):
+        
         processed_text = self.pre_process_text(text, dataframe_to_dict(dictionary_df))
         params = {
             "temperature": temperature,
@@ -49,16 +51,16 @@ class XTTSv2TTSModel(BaseTTSModel):
         }
 
         try:
-
+            output_path = os.path.join(output_dir, "tts_xttsv2.wav")
             print(f"[XTTSv2] Synthesizing: {processed_text[:50]}...")
             self.model.tts_to_file(
                 text=processed_text,
                 language=language,
                 speaker=speaker_name,
-                file_path=self.output_path,
+                file_path=output_path,
                 kwargs=params
             )
-            return self.output_path
+            return output_path
         except Exception as e:
             print(f"[XTTSv2] Error: {e}")
             return f"Error: {str(e)}"

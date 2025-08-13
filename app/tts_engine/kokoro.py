@@ -9,8 +9,8 @@ from openai import OpenAI
 load_dotenv()
 
 class KokoroTTSModel(BaseTTSModel):
-    def __init__(self, model_name="kokoro",device="cpu",session={}):
-        super().__init__(model_name=model_name,device=device,session=session)
+    def __init__(self, model_name="kokoro",device="cpu"):
+        super().__init__(model_name=model_name,device=device)
         print(f"[Kokoro] Loading model on {device}")
         # Maybe get a health check here to see if model is available or not?
         self.model = None
@@ -23,6 +23,7 @@ class KokoroTTSModel(BaseTTSModel):
 
     def synthesize(
         self,
+        output_dir,
         text,
         dictionary_df,
         speaker_name,
@@ -67,7 +68,7 @@ class KokoroTTSModel(BaseTTSModel):
                 input=processed_text,
                 response_format="wav"
             )
-            response.write_to_file(self.output_path)
+            response.write_to_file(os.path.join(output_dir, "tts_kokoro.wav"))
 
             return self.output_path
         except Exception as e:

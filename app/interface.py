@@ -70,6 +70,7 @@ def init_session() -> gr.State:
 
 def create_gui_input():
     # Text input / file upload
+    gr.Markdown("## ✏️ Input")
     with gr.Row(equal_height=True) as input_row:
         with gr.Column(scale=9):
             text_input = gr.Textbox(
@@ -87,6 +88,7 @@ def create_gui_input():
     file_upload.change(fn=load_text, inputs=file_upload, outputs=text_input)
 
     # Dictionary table & upload
+    gr.Markdown("## 📖 Customize Pronunciation")
     with gr.Row(equal_height=True) as dict_row:
         with gr.Column(scale=9):
             dictionary_table = gr.DataFrame(
@@ -103,13 +105,19 @@ def create_gui_input():
                 wrap=True
             )
         with gr.Column(scale=1):
+            gr.Markdown("The dictionary can be added using json file in following format")
+            gr.Markdown("""```json
+                        { 
+                        "algorithm": "al-guh-rith-um",
+                        "artificial": "ahr-tuh-fish-uhl"
+                        }
+                        ```""")
             dictionary_upload = gr.File(
                 label="Upload lexicon dictionary in JSON format",
                 file_types=[".json"],
-                type="filepath",
-                scale=9
+                type="filepath"
             )
-            process_button = gr.Button("Process JSON",scale=1)
+            process_button = gr.Button("Process Dictionary")
     
     process_button.click(
         fn=load_dictionary, inputs=dictionary_upload, outputs=dictionary_table
@@ -186,8 +194,9 @@ def create_gui_output():
         # Synthesis buttons
         with gr.Row():
             synth_button = gr.Button("🎤 Generate Speech")
-            cancel_button = gr.Button("❌ Cancel Generation")
+            cancel_button = gr.Button("❌ Cancel")
 
+        gr.Markdown("## 🎤 Result")
         # Output components
         audio_output = gr.Audio(label="Generated Speech", type="filepath", show_download_button=True,elem_id="audio_output")
         with gr.Row():
@@ -199,6 +208,7 @@ def tts_task(session_id: str, args: Dict[str, Any]) -> None:
     print(f"[{session_id}] TTS synthesis started...")
 
     audio_path = args["tts_model"].synthesize(
+        output_dir=SESSION_MANAGER.get(session_id).get("output_dir"),
         text=args["text"],
         dictionary_df=args["dictionary_df"],
         speaker_name=args["speaker"],
@@ -212,8 +222,10 @@ def tts_task(session_id: str, args: Dict[str, Any]) -> None:
     )
     SESSION_MANAGER.put(session_id,"audio_path",audio_path)
     print(f"[{session_id}] TTS synthesis completed.")
+    gr.Info("TTS synthesis completed.")
 
     if args["generate_subtitle"] or args["generate_subtitle_tr"]:
+        gr.Info("Generating subtitles. Please wait...")
         transcription = subtitle_generator.transcribe_audio(audio_path)
         (
             subtitle_path,
@@ -335,8 +347,13 @@ def cancel_tts(session_id: str) -> Generator[None, None, None]:
         gr.DownloadButton("Download translated subtitle", interactive=False, visible=False),
     )
 
+def process_input_audio(file_path):
+    print(f"Got audio file: {file_path}")
+    return file_path
+
 def stt_task(session_id: str, args: Dict[str, Any]) -> None:
     print(f"[{session_id}] STT synthesis started...")
+    print(f"[{session_id}]: {args}")
     (
         transcription,
         translation,
@@ -360,11 +377,12 @@ def stt_task(session_id: str, args: Dict[str, Any]) -> None:
     SESSION_MANAGER.put(session_id,"translation_path",translation_path)
     SESSION_MANAGER.put(session_id,"subtitle_path",subtitle_path)
     SESSION_MANAGER.put(session_id,"subtitle_tr_path",subtitle_tr_path)
-
     print(f"[{session_id}] STT synthesis completed.")
+    gr.Info("STT synthesis completed.")
 
 def start_stt(
     session_id: gr.State,
+    stt_model,
     audio_path,
     input_lang,
     translate,
@@ -383,6 +401,7 @@ def start_stt(
         processes[session_id].join()
 
     args = {
+        "stt_model": stt_model,
         "audio": audio_path,
         "input_lang":input_lang,
         "translate":translate,
@@ -503,8 +522,9 @@ def build_xttsv2_tab(
     tts_model_name = "xttsv2"
     tts_model_state = gr.State(tts_model_name)
     # session_id = gr.State(session_id)
-    # Model selection UI
+    
     with gr.Column() as setup:
+
         with gr.Row():
             lang_dropdown = gr.Dropdown(
                 label="Language", interactive=True, choices=["en", "de"], value="en"
@@ -558,9 +578,7 @@ def build_xttsv2_tab(
     )
 
     # Initialise model
-    tts_model = gr.State(get_tts_model(
-        device="cuda", model_name=tts_model_state.value, session=SESSION_MANAGER.get(session_id.value)
-    ))
+    tts_model = gr.State(get_tts_model(device="cuda", model_name=tts_model_state.value))
 
     (
         output,
@@ -679,9 +697,7 @@ def build_kokoro_tab(
     )
 
     # Initialise model
-    tts_model = gr.State(get_tts_model(
-        device="cuda", model_name=tts_model_state.value, session=SESSION_MANAGER.get(session_id.value)
-    ))
+    tts_model = gr.State(get_tts_model(device="cuda", model_name=tts_model_state.value))
 
     synth_button.click(
         fn=start_tts,
@@ -733,21 +749,26 @@ def build_stt_tab(session_id: gr.State,) -> Tuple[
     Construct the Speech‑to‑Text tab UI components.
     """
     with gr.Row() as gui_stt:
-        
         with gr.Column() as input_stt :
-            # Audio source selection
+            # Audio Source selection
             with gr.Column() as source_audio:
-                with gr.Tab("Audio File"):
-                    audio_source = gr.Audio(label="Upload Audio File", type="filepath", interactive=True)
-                with gr.Tab("Microphone"):
-                    mic_source = gr.Microphone(label="Record from mic", type="filepath", interactive=True)
-                with gr.Tab("YouTube"):
+                gr.Markdown("## 🔊 Audio Source")
+                audio_source = gr.State()
+                with gr.Tab("🎵 Audio File"):
+                    #audio_source = gr.Audio(label="Upload Audio File", type="filepath", interactive=True, sources='upload')
+                    file_source_init = gr.Audio(label="Upload Audio File", type="filepath", interactive=True, sources='upload')
+                with gr.Tab("🎤 Microphone"):
+                    # audio_source = gr.Microphone(label="Record from mic", type="filepath", interactive=True)
+                    mic_source_init = gr.Microphone(label="Record from mic", type="filepath", interactive=True)
+                with gr.Tab("📺 YouTube"):
                     youtube_source = gr.Textbox(label="Youtube video URL")
                     youtube_source_btn = gr.Button("Submit")
                     embed_video = gr.HTML(visible=False)
                     audio_source = gr.Audio(label="Upload Audio File", type="filepath", visible=False, editable=True)
                     youtube_source_btn.click(fn=get_youtube, inputs=[youtube_source], outputs=[embed_video,audio_source])
-
+            
+            gr.Markdown("## ⚙️ Setup")
+            gr.Markdown("Choose the models you need by selecting their tabs below.")
             with gr.Tab("Whisper Large V3"):
                 gr.Markdown("This service is provided through the [ScaDS.AI LLM Service](https://llm.scads.ai/). By using it, you agree to adhere to the additional policies and guidelines established by ScaDS.AI.")
                 language_dropdown = gr.Dropdown(
@@ -772,10 +793,11 @@ def build_stt_tab(session_id: gr.State,) -> Tuple[
 
             # Transcription button
             with gr.Row():
-                process_btn = gr.Button("Transcribe")
-                cancel_btn = gr.Button("❌ Cancel Generation")
+                process_btn = gr.Button("📝 Transcribe")
+                cancel_btn = gr.Button("❌ Cancel")
 
         with gr.Column() as output_stt:
+            gr.Markdown("## 📝 Result")
             # Output boxes
             transcription_textbox = gr.Textbox(
                 label="Transcription",
@@ -807,6 +829,9 @@ def build_stt_tab(session_id: gr.State,) -> Tuple[
                     "Download translated subtitle", interactive=False, visible=False
                 )
 
+    file_source_init.upload(process_input_audio, inputs=file_source_init, outputs=audio_source)
+    mic_source_init.stop_recording(process_input_audio, inputs=mic_source_init, outputs=audio_source)
+    
     # Callback to render translation dropdowns
     translate_checkbox.change(
         fn=get_translation_dropdown,
@@ -823,6 +848,7 @@ def build_stt_tab(session_id: gr.State,) -> Tuple[
         fn=start_stt,
         inputs=[
             session_id,
+            gr.State(None), # In future selected STT model will be passed here
             audio_source,
             language_dropdown,
             translate_checkbox,
@@ -903,6 +929,8 @@ def build_interface() -> gr.Blocks:
             tts_input, dict_row, text_input, dictionary_table = create_gui_input()
 
             # Sub‑tabs
+            gr.Markdown("## ⚙️ Model Setup")
+            gr.Markdown("Choose the models you need by selecting their tabs below.")
             with gr.Tab("XTTSV2", elem_id="xttsv2Tab") as xttsv2_tab:
                 *_, = build_xttsv2_tab(
                     session_id=session_id,
@@ -910,7 +938,7 @@ def build_interface() -> gr.Blocks:
                     dictionary_table=dictionary_table,
                     text_input=text_input
                     )
-            
+                       
             with gr.Tab("Kokoro", elem_id="kokoroTab") as kokoro_tab:
                 *_, = build_kokoro_tab(
                     session_id=session_id,
