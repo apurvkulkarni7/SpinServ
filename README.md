@@ -49,9 +49,6 @@ Speech‑to‑Text (STT) platform that lets you:
 
 - The application will be available at [http://localhost:7860](http://localhost:5000) (default port).
 
-<video src="spinserv.mp4" frameborder="0" allowfullscreen="true" width="600"> 
-</video>
-
 ![spinserv](spinserv.mp4)
 
 ## Notes
