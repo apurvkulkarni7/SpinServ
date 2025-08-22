@@ -18,6 +18,7 @@ from app.utils import (
 from app.stt_engine.whisper_large import whisper_transcription, languages
 from app.tts_engine.subtitle_generator import WhisperSubtitleGenerator
 from app.tts_engine import get_tts_model
+from app.logger import logger
 
 # --------------------------------------------------------------------------- #
 # Constants
@@ -64,8 +65,8 @@ def init_session() -> gr.State:
     session_id = gr.State(create_session_id())
     session_id_value = session_id.value
     SESSION_MANAGER._init_session_dict(session_id_value)
-    print(f"Started new session: {session_id_value}")
-    print(SESSION_MANAGER.get(session_id_value))
+    logger.info(f"Started new session: {session_id_value}")
+    logger.debug(SESSION_MANAGER.get(session_id_value))
     return session_id
 
 def create_gui_input():
@@ -205,7 +206,7 @@ def create_gui_output():
 
 def tts_task(session_id: str, args: Dict[str, Any]) -> None:
     
-    print(f"[{session_id}] TTS synthesis started...")
+    logger.info(f"[{session_id}] TTS synthesis started...")
 
     audio_path = args["tts_model"].synthesize(
         output_dir=SESSION_MANAGER.get(session_id).get("output_dir"),
@@ -221,7 +222,7 @@ def tts_task(session_id: str, args: Dict[str, Any]) -> None:
         output_sample_rate=args["sample_rate"],
     )
     SESSION_MANAGER.put(session_id,"audio_path",audio_path)
-    print(f"[{session_id}] TTS synthesis completed.")
+    logger.info(f"[{session_id}] TTS synthesis completed.")
     gr.Info("TTS synthesis completed.")
 
     if args["generate_subtitle"] or args["generate_subtitle_tr"]:
@@ -299,7 +300,7 @@ def start_tts(
             output = SESSION_MANAGER.get(session_id)
         except:
             output = None
-        print(f"{session_id}: {output}")
+        logger.debug(f"{session_id}: {output}")
         if output:
             audio_path = output.get("audio_path")
             sub_path = output.get("subtitle_path")
@@ -338,7 +339,7 @@ def cancel_tts(session_id: str) -> Generator[None, None, None]:
         session_id = session_id.value
     p = processes.get(session_id)
     if p and p.is_alive():
-        print(f"[{session_id}] Terminating process {p}")
+        logger.info(f"[{session_id}] Terminating process {p}")
         p.kill()
     yield (
         None,
@@ -348,12 +349,12 @@ def cancel_tts(session_id: str) -> Generator[None, None, None]:
     )
 
 def process_input_audio(file_path):
-    print(f"Got audio file: {file_path}")
+    logger.debug(f"Got audio file: {file_path}")
     return file_path
 
 def stt_task(session_id: str, args: Dict[str, Any]) -> None:
-    print(f"[{session_id}] STT synthesis started...")
-    print(f"[{session_id}]: {args}")
+    logger.info(f"[{session_id}] STT synthesis started...")
+    logger.debug(f"[{session_id}]: {args}")
     (
         transcription,
         translation,
@@ -377,7 +378,7 @@ def stt_task(session_id: str, args: Dict[str, Any]) -> None:
     SESSION_MANAGER.put(session_id,"translation_path",translation_path)
     SESSION_MANAGER.put(session_id,"subtitle_path",subtitle_path)
     SESSION_MANAGER.put(session_id,"subtitle_tr_path",subtitle_tr_path)
-    print(f"[{session_id}] STT synthesis completed.")
+    logger.info(f"[{session_id}] STT synthesis completed.")
     gr.Info("STT synthesis completed.")
 
 def start_stt(
@@ -411,7 +412,7 @@ def start_stt(
         "sub_tr_lang":sub_tr_lang
     }
 
-    print(f"{session_id} : {args}")
+    logger.debug(f"{session_id} : {args}")
 
     null_output = (
         gr.Textbox(label="Transcription",value="", visible=True,interactive=False),
@@ -433,7 +434,7 @@ def start_stt(
             output = SESSION_MANAGER.get(session_id)
         except:
             output = None
-        print(f"{session_id}: {output}")
+        logger.debug(f"{session_id}: {output}")
         if output:
             transcription = output.get("transcription")
             transcription_path = output.get("transcription_path")
@@ -499,7 +500,7 @@ def cancel_stt(session_id: gr.State) -> Generator[None, None, None]:
         session_id = session_id.value
     p = processes.get(session_id)
     if p and p.is_alive():
-        print(f"[{session_id}] Terminating process {p}")
+        logger.info(f"[{session_id}] Terminating process {p}")
         p.kill()
     yield (
         gr.Textbox(label="Transcription", value="", visible=True, interactive=False),

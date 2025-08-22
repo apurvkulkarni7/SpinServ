@@ -5,13 +5,14 @@ import re
 import os
 from dotenv import load_dotenv
 from openai import OpenAI
+from app.logger import logger
 
 load_dotenv()
 
 class KokoroTTSModel(BaseTTSModel):
     def __init__(self, model_name="kokoro",device="cpu"):
         super().__init__(model_name=model_name,device=device)
-        print(f"[Kokoro] Loading model on {device}")
+        logger.info(f"[Kokoro] Loading model on {device}")
         # Maybe get a health check here to see if model is available or not?
         self.model = None
         
@@ -54,8 +55,8 @@ class KokoroTTSModel(BaseTTSModel):
         voice = f"{voice}_{str(speaker_name).lower()}"
 
         try:
-            print(f"[Kokoro] Using voice: {voice}")
-            print(f"[Kokoro] Synthesizing: {processed_text[:50]}...")
+            logger.info(f"[Kokoro] Using voice: {voice}")
+            logger.info(f"[Kokoro] Synthesizing: {processed_text[:50]}...")
 
             client = OpenAI(
                 base_url="https://llm.scads.ai/v1",
@@ -73,5 +74,5 @@ class KokoroTTSModel(BaseTTSModel):
 
             return output_path
         except Exception as e:
-            print(f"[Kokoro] Error: {e}")
+            logger.error(f"[Kokoro] Error: {e}")
             return f"Error: {str(e)}"

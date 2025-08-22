@@ -7,18 +7,18 @@ import json
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 import os
-
+from app.logger import logger
 
 class WhisperSubtitleGenerator:
     def __init__(self, model_size="tiny"):
-        print(f"Loading Whisper model: {model_size}")
+        logger.info(f"Loading Whisper model: {model_size}")
         self.model = whisper.load_model(model_size)
-        print("Model loaded.")
+        logger.info(f"Model loaded: {model_size}")
 
     def transcribe_audio(self, audio_path: str):
-        print(f"Transcribing audio: {audio_path}")
+        logger.info(f"Transcribing audio: {audio_path}")
         result = self.model.transcribe(audio_path, verbose=True)
-        print("Transcription complete.")
+        logger.info("Transcription complete.")
         return result
 
     def get_audio_duration(self, filepath: str) -> float:
@@ -52,10 +52,11 @@ class WhisperSubtitleGenerator:
                             seg["end"] if seg["end"] is not None else self.get_audio_duration(audio_file_path)
                         )
                         f.write(f"{i+1}\n{start} --> {end}\n{text}\n\n")
-        print(f"[Subtitle Generator] Subtitle file saved to: {subtitle_file_path}")
-
+        logger.info("Subtitle generation - Completed")
+        logger.debug(f"Saved subtitles at {subtitle_file_path}") 
         if translation and translation_languages!=[]:            
             subtitle_tr_file_path = os.path.join(tempdir_path,"subtitles.json")
+            
             with open(subtitle_file_path, "r") as f:
                 subtitle_content = f.read()
                 system_prompt = """
@@ -104,6 +105,7 @@ Display only the JSON content in plain text — not inside a code block.
                     with ZipFile(zipfile_path, mode) as myzip:
                             myzip.write(sub_file,arcname=os.path.basename(sub_file))
                 subtitle_tr_file_path = zipfile_path 
-            print("Saved translated subtitles successfully")  
+            logger.info("Subtitle translation - Completed")
+            logger.debug(f"Saved translated subtitles at {subtitle_tr_file_path}")  
             return subtitle_file_path, subtitle_tr_file_path
         return subtitle_file_path, None

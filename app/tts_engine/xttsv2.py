@@ -4,13 +4,14 @@ from app.utils import dataframe_to_dict
 import re
 import os
 from dotenv import load_dotenv
+from app.logger import logger
 
 load_dotenv()
 
 class XTTSv2TTSModel(BaseTTSModel):
     def __init__(self, model_name="xttsv2",device="cpu"):
         super().__init__(model_name=model_name,device=device)
-        print(f"[XTTSv2] Loading model on {device}")
+        logger.info(f"[XTTSv2] Loading model on {device}")
         self.load_model_config
         self.model = TTS(
             model_path=self.model_path_full,
@@ -52,7 +53,7 @@ class XTTSv2TTSModel(BaseTTSModel):
 
         try:
             output_path = os.path.join(output_dir, "tts_xttsv2.wav")
-            print(f"[XTTSv2] Synthesizing: {processed_text[:50]}...")
+            logger.info(f"[XTTSv2] Synthesizing: {processed_text[:50]}...")
             self.model.tts_to_file(
                 text=processed_text,
                 language=language,
@@ -60,7 +61,8 @@ class XTTSv2TTSModel(BaseTTSModel):
                 file_path=output_path,
                 kwargs=params
             )
+            logger.info("[XTTSv2] Synthesis successful")
             return output_path
         except Exception as e:
-            print(f"[XTTSv2] Error: {e}")
+            logger.error(f"[XTTSv2] Error: {e}")
             return f"Error: {str(e)}"
