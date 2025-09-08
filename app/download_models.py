@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import sys
 from TTS.utils.manage import ModelManager
+from app.logger import logger
 
 os.environ['COQUI_TOS_AGREED'] = "1"
 
@@ -29,7 +30,7 @@ def download_model(models_config_file:str="app/models/models_config.json"):
             try:
                 item_all = models_vocoder_config_all[f"{item_type}s"]
             except KeyError:
-                print(f"No {item_type} config entry found. Skipping download...")
+                logger.error(f"No {item_type} config entry found. Skipping download...")
                 continue
             for item_i in item_all:
                 item_full_name = item_i[f"{item_type}_full_name"]
@@ -44,7 +45,7 @@ def download_model(models_config_file:str="app/models/models_config.json"):
                 item_manager = ModelManager(
                     output_prefix=download_tmp_path, progress_bar=True
                 )
-                print(f"Downloading {item_full_name}...")
+                logger.info(f"Downloading {item_full_name}...")
                 item_path_tmp, _, _ = item_manager.download_model(item_full_name)
                 source_dir_tmp = Path(os.path.abspath(item_path_tmp))
                 if item_type == "vocoder":
@@ -55,10 +56,10 @@ def download_model(models_config_file:str="app/models/models_config.json"):
                     shutil.move(str(file), item_path)
                 shutil.rmtree(download_tmp_path)
 
-                print(f"Model downloaded successfully to: {item_path}")
+                logger.info(f"Model downloaded successfully to: {item_path}")
         return True
     except Exception as e:
-        print(f"Error downloading model: {e}")
+        logger.error(f"Error downloading model: {e}")
         sys.exit(1)
 
 if __name__ == "__main__":

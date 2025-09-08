@@ -10,6 +10,7 @@ from app.utils import chatbot, write_to_file
 import ffmpeg
 from datetime import timedelta
 from zipfile import ZipFile
+from app.logger import logger
 
 languages = [
     "auto-detect",
@@ -142,10 +143,10 @@ def optimize_audio_if_large(input_file: str,max_size_mb: int = 20):
 
     file_size = os.path.getsize(input_file)
     size_mb = file_size / (1024 * 1024)
-    print(f"Input file size: {size_mb:.2f} MB")
+    logger.info(f"Input file size: {size_mb:.2f} MB")
 
     if size_mb > max_size_mb:
-        print(f"File larger than {max_size_mb} MB. Optimizing...")
+        logger.debug(f"File larger than {max_size_mb} MB. Optimizing...")
         (
             ffmpeg
             .input(input_file)
@@ -160,11 +161,11 @@ def optimize_audio_if_large(input_file: str,max_size_mb: int = 20):
             )
             .run(overwrite_output=True)
         )
-        print(f"Optimized file saved as: {output_file}")
+        logger.debug(f"Optimized file saved as: {output_file}")
         return output_file
     else:
-        print(f"File size is under {max_size_mb} MB. No optimization needed for file:")
-        print(f"{input_file} : {os.path.getsize(input_file)/(1024*1024)}")
+        logger.debug(f"File size is under {max_size_mb} MB. No optimization needed for file:")
+        logger.debug(f"{input_file} : {os.path.getsize(input_file)/(1024*1024)}")
         return input_file
 
 
@@ -177,26 +178,6 @@ def format_srt_timestamp(seconds: float) -> str:
     minutes = (total_seconds % 3600) // 60
     seconds = total_seconds % 60
     return f"{hours:02}:{minutes:02}:{seconds:02},{millis:03}"
-
-
-# def segments_to_srt(segments, audio_file_path, output_path="output.srt"):
-#     """Convert Whisper segments to an SRT file."""
-#     with open(output_path, "w", encoding="utf-8") as f:
-#         for i in range(len(segments)):
-#             for seg_i in segments:
-#                 if seg_i["id"] == i:
-#                     text = seg_i["text"].strip()
-#                     if text == "":  # Remove blank transcription
-#                         continue
-#                     start = format_srt_timestamp(seg_i["start"])
-#                     if seg_i["end"] == None:
-#                         end = format_srt_timestamp(get_audio_duration(audio_file_path))
-#                     else:
-#                         end = format_srt_timestamp(seg_i["end"])
-#                     # print(f"{i:02}. {start} -- {end} \t: {text}")
-#                     f.write(f"{i}\n{start} --> {end}\n{text}\n\n")
-#     print(f"SRT file saved to: {output_path}")
-#     return output_path
 
 def get_audio_duration(filepath: str) -> float:
     audio = AudioSegment.from_file(filepath)
@@ -229,7 +210,8 @@ def segments_to_srt(segments, audio_file_path: str, translation: bool = False,tr
                         seg["end"] if seg["end"] is not None else get_audio_duration(audio_file_path)
                     )
                     f.write(f"{i+1}\n{start} --> {end}\n{text}\n\n")
-    print(f"[Subtitle Generator] Subtitle file saved to: {subtitle_file_path}")
+    logger.info("Subtitle generation - Completed")
+    logger.debug(f"Subtitle file saved to: {subtitle_file_path}")
 
     if translation and translation_languages!=[]:            
         subtitle_tr_file_path = os.path.join(tempdir_path,"subtitles.json")
@@ -280,8 +262,9 @@ Display only the JSON content in plain text — not inside a code block.
                     mode = "a"
                 with ZipFile(zipfile_path, mode) as myzip:
                         myzip.write(sub_file,arcname=os.path.basename(sub_file))
-            subtitle_tr_file_path = zipfile_path 
-        print("Saved translated subtitles successfully")  
+            subtitle_tr_file_path = zipfile_path         
+        logger.info("Subtitle translation - Completed")
+        logger.debug(f"Translated subtitle file saved to: {subtitle_file_path}")
         return subtitle_file_path, subtitle_tr_file_path
     return subtitle_file_path, None
 
@@ -316,9 +299,7 @@ def whisper_transcription(
     if transcription:
         translated_text = None
         translated_file_path = None
-        subtitle_file = None
         subtitle_file_path = None
-        subtitle_tr_file = None
         subtitle_tr_file_path = None
 
         transcription_text = transcription.text
@@ -330,26 +311,15 @@ def whisper_transcription(
         if translate:
             system_prompt = "You are a professional translator. Translate the text as it is. Output only the translated content no additional commentary."
             user_prompt = f"""Translate the following text into {', '.join(tr_languages)}:\n\n'{transcription_text}'\n\nRespond with each translation separated and labeled clearly. The text should be in simple text format"""
+            logger.info(f"Transcription Translation - Started")
             translated_text = chatbot(system_prompt=system_prompt, user_prompt=user_prompt)
+            logger.info(f"Transcription Translation - Completed")
             translated_file = tempfile.NamedTemporaryFile(suffix=".txt", delete=False)
             translated_file_path = translated_file.name
             write_to_file(translated_text,translated_file_path)
+            logger.debug(f"Transcription translation saved to - {translated_file_path}")
 
         if subtitle or subtitle_tr:
-        #     subtitle_file = tempfile.NamedTemporaryFile(suffix=".srt", delete=False)
-        #     subtitle_file_path = subtitle_file.name
-        #     subtitle_file_path = segments_to_srt(audio_file_path=audio,segments=transcription.segments,output_path=subtitle_file_path)
-        #     if subtitle_tr and (sub_tr_languages != []):
-        #         subtitle_tr_file = tempfile.NamedTemporaryFile(suffix=".srt", delete=False)
-        #         subtitle_tr_file_path = subtitle_tr_file.name
-        #         with open(subtitle_file_path, "r") as f:
-        #             subs = f.read()
-        #             system_prompt = "You are a professional translator. Translate the text to formal and polite language."
-        #             user_prompt = f"Translate the following subtitle text into {', '.join(sub_tr_languages)}:\n\n'{subs}'\n\nRespond with each translation separated and labeled clearly. Preserve the original timestamp."
-        #             subtitle_tr_contents = chatbot(system_prompt=system_prompt, user_prompt=user_prompt)
-        #         write_to_file(subtitle_tr_contents, subtitle_tr_file_path)
-        #     if not subtitle:
-        #         subtitle_file = None
             (
                 subtitle_file_path,
                 subtitle_tr_file_path,
@@ -362,4 +332,5 @@ def whisper_transcription(
 
         return transcription_text, translated_text, transcription_file_path, translated_file_path, subtitle_file_path, subtitle_tr_file_path
     else:
+        logger.error(f"Transcription failed.")
         raise RuntimeError(f"Transcription failed.")
