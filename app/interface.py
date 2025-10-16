@@ -199,7 +199,7 @@ def create_gui_output():
 
         gr.Markdown("## 🎤 Result")
         # Output components
-        audio_output = gr.Audio(label="Generated Speech", type="filepath", show_download_button=True,elem_id="audio_output")
+        audio_output = gr.Audio(label="Generated Speech", type="filepath", show_download_button=True,elem_id="audio_output",editable=True, interactive=True)
         with gr.Row():
             download_audio_btn, download_subtitle_btn, download_subtitle_tr_btn = create_download_buttons()       
     return output, synth_button, cancel_button, audio_output, download_audio_btn, download_subtitle_btn, download_subtitle_tr_btn
