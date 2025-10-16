@@ -899,10 +899,6 @@ def build_interface() -> gr.Blocks:
         
         demo.load(fn=init_session, outputs=[session_id])
         
-        # if session_id.value != None:
-        #     session_id = gr.State("init")
-        #     SESSION_MANAGER._init_session_dict(session_id.value)
-        
         # Header
         header = gr.HTML(
             """

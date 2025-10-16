@@ -112,15 +112,6 @@ def update_parameters(speaker_name):
             24000,
         )
 
-
-# def check_device(device):
-#     if device == "cuda":
-#         if not torch.cuda.is_available():
-#             device = "cpu"
-#             raise ValueError("NVIDIA GPU is not available. Switching to CPU.")
-#     return device
-
-
 def load_voice_data():
     json_file_path = VOICE_JSON_PATH
     try:
@@ -242,7 +233,6 @@ def get_youtube(youtube_source: str):
     # video link
     if "watch?v=" in youtube_source:
         match = re.search(r"v=([^&]+)", youtube_source)
-        # youtube_source = youtube_source.replace("watch?v=","embed/")
 
     # sharelink
     if "https://youtu.be/" in youtube_source:
