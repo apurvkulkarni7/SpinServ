@@ -1,6 +1,21 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
+if [[ "$1" == "--help" ]] || [[ "$#" < "1" ]]; then
+    echo "Usage: $0 [OPTION]"
+    echo ""
+    echo "Options:"
+    echo "  --download-models  Download required models"
+    echo "  --dev              Run in development mode"
+    echo "  --prod             Run in production mode"
+    echo ""
+    echo "Example usage:"
+    echo "  $0 --download-models"
+    echo "  $0 --dev"
+    echo "  $0 --prod"
+    exit 0
+fi
+
 if [ -f .env ]; then
     source .env
 fi
@@ -32,6 +47,7 @@ if [ -f "requirements.txt" ]; then
 else
     echo "No requirements.txt found. Skipping package installation."
 fi
+
 
 if [[ "$1" == "--download-models" ]]; then
     python app/download_models.py
